@@ -7,12 +7,17 @@
   const loadingScreen = document.getElementById("loading-screen");
   const app = document.getElementById("app");
 
-  // Obrázky nutné pro loading animaci
-  const images = ["Media/Main_icon.png", "Media/Main_logo_type.png"];
+  // Obrázky nutné pro loading animaci (reálné části ikony + nápis)
+  const images = [
+    "Media/parts/core.png",
+    "Media/parts/leaves-left.png",
+    "Media/parts/leaves-right.png",
+    "Media/Main_logo_type.png"
+  ];
 
   // Minimální doba, aby stihly všechny části animace doběhnout
-  // (ikona 0.3s → listy do ~1.25s → text do ~1.8s + krátké podržení)
-  const MIN_LOAD_TIME = 2400; // ms
+  // (kmen 0.5s → listy do ~1.3s → přesun/odhalení do ~2.2s + podržení)
+  const MIN_LOAD_TIME = 2700; // ms
 
   function preload() {
     return Promise.all(

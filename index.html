@@ -5,34 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Breathe — klidný les pro tvoji pauzu</title>
   <meta name="description" content="Relaxační, pracovní a studijní timery propojené s minihrou o budování a pečování o les.">
-  <link rel="preload" as="image" href="Media/Main_logo.png">
+  <link rel="preload" as="image" href="Media/parts/core.png">
+  <link rel="preload" as="image" href="Media/parts/leaves-left.png">
+  <link rel="preload" as="image" href="Media/parts/leaves-right.png">
   <link rel="preload" as="image" href="Media/Main_logo_type.png">
-  <link rel="preload" as="image" href="Media/Main_icon.png">
   <link rel="icon" href="Media/Main_icon.png">
   <link rel="stylesheet" href="src/styles/theme.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-  <!-- Loading screen — animace loga, bez textu okolo a bez kolečka -->
+  <!-- Loading screen — animace ze skutečných částí loga -->
   <div id="loading-screen" class="loading-screen">
     <div class="logo-stage" aria-hidden="true">
-      <!-- Ikona + listy, které jí "dorostou" po stranách -->
+      <!-- Ikona: kmen s horními kruhy + reálné postranní listy -->
       <div class="icon-wrap">
-        <div class="leaves-wrap">
-          <div class="leaf leaf-l1"></div>
-          <div class="leaf leaf-l2"></div>
-          <div class="leaf leaf-l3"></div>
-          <div class="leaf leaf-r1"></div>
-          <div class="leaf leaf-r2"></div>
-          <div class="leaf leaf-r3"></div>
-        </div>
-        <img src="Media/Main_icon.png" alt="Breathe icon" class="logo-icon">
+        <img src="Media/parts/leaves-left.png" alt="" class="leaf-layer leaves-left">
+        <img src="Media/parts/leaves-right.png" alt="" class="leaf-layer leaves-right">
+        <img src="Media/parts/core.png" alt="Breathe icon" class="core-layer">
       </div>
 
-      <!-- Zbytek textu Main loga, který vyjede z prava -->
-      <div class="text-wrap">
-        <img src="Media/Main_logo_type.png" alt="Breathe" class="logo-text">
+      <!-- Nápis, který se odhalí při přesunu ikony doleva -->
+      <div class="wordmark">
+        <img src="Media/Main_logo_type.png" alt="Breathe" class="wordmark-img">
       </div>
     </div>
   </div>
