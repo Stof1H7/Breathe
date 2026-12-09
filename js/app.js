@@ -798,9 +798,9 @@
   // Celý les je jedna 3D scéna. Tažením se nakloní a po puštění
   // se plynule vrátí do výchozího pohledu.
   const BASE_TILT = 56;
-  const TILT_MIN = 36;
-  const TILT_MAX = 74;
-  const YAW_MAX = 6;
+  const TILT_MIN = 48;
+  const TILT_MAX = 64;
+  const YAW_MAX = 3;
   const DRAG_THRESHOLD = 6;
   const SETTLE_MS = 900;
 
