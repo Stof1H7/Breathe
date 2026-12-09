@@ -369,6 +369,8 @@ body {
   place-items: center;
   transform-style: preserve-3d;
   -webkit-tap-highlight-color: transparent;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transition: background 280ms var(--ease-out), box-shadow 280ms var(--ease-out);
 }
 
@@ -458,6 +460,8 @@ body {
   transform-style: preserve-3d;
   pointer-events: none;
   z-index: 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   animation: treePlant 1150ms var(--ease-out) both;
 }
 
@@ -471,6 +475,8 @@ body {
   display: block;
   overflow: visible;
   transform-origin: 50% 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   filter: drop-shadow(0 9px 10px rgba(2, 10, 6, 0.38));
   animation: treeBreathe 9s ease-in-out infinite alternate;
   animation-delay: var(--delay, 0s);

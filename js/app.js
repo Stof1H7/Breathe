@@ -800,6 +800,7 @@
   const BASE_TILT = 56;
   const TILT_MIN = 36;
   const TILT_MAX = 74;
+  const YAW_MAX = 6;
   const DRAG_THRESHOLD = 6;
   const SETTLE_MS = 900;
 
@@ -921,7 +922,7 @@
 
       applyOrbit(
         clampValue(startTilt - dy * 0.11, TILT_MIN, TILT_MAX),
-        startYaw + dx * 0.06
+        clampValue(startYaw + dx * 0.06, -YAW_MAX, YAW_MAX)
       );
     });
 
