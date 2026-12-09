@@ -8,18 +8,26 @@ Uživatel spustí timer ("pauzu") a během ní mu v lese roste strom. Každý bi
 
 ## Stav
 
-🚧 **První verze (základ)** — jen úvodní stránka s loading screenem. Žeď, timery a les ještě nejsou implementovány.
+🚧 **První verze (základ)** — celoobrazovkový les, světlý glass overlay časovače a menu biomů. Minihra o budování a pečování o les zatím není implementovaná.
 
 ## Struktura
 
 ```
 Breathe/
-├── index.html          # Úvodní stránka
+├── index.html          # Hlavní stránka (les + časovač + menu biomů)
 ├── css/
-│   └── style.css       # Styly
+│   └── style.css       # Komponentové styly
 ├── js/
-│   └── app.js          # Loading screen + základní interakce
-└── Media/              # Loga a palety
+│   └── app.js          # Loading screen, časovač, přepínání biomů
+├── src/
+│   └── styles/
+│       └── theme.css   # Design tokeny (barvy, spacing, motion)
+└── Media/              # Loga, části ikony, les a palety
+    ├── forest.svg
+    ├── parts/
+    │   ├── core.png
+    │   ├── leaves-left.png
+    │   └── leaves-right.png
     ├── Main_logo.png
     ├── Main_logo_type.png
     ├── Main_icon.png
