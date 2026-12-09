@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Breathe — klidný les pro tvoji pauzu</title>
+  <meta name="description" content="Relaxační, pracovní a studijní timery propojené s minihrou o budování a pečování o les.">
+  <link rel="preload" as="image" href="Media/Main_logo.png">
+  <link rel="preload" as="image" href="Media/Main_logo_type.png">
+  <link rel="preload" as="image" href="Media/Main_icon.png">
+  <link rel="icon" href="Media/Main_icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Loading screen — připraveno pro animaci loga -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-content">
+      <div class="logo-wrap">
+        <img id="logo-anim" src="Media/Main_logo.png" alt="Breathe logo" class="logo-img">
+      </div>
+      <div class="loading-text">Načítáme les…</div>
+      <div class="spinner"></div>
+    </div>
+  </div>
+
+  <!-- Hlavní stránka (skrytá dokud běží loading) -->
+  <main id="app" class="app hidden">
+    <header class="header">
+      <div class="logo">
+        <img src="Media/Main_logo_type.png" alt="Breathe" class="logo-type">
+      </div>
+      <nav class="nav">
+        <a href="#" class="nav-link">Timery</a>
+        <a href="#" class="nav-link">Les</a>
+        <a href="#" class="nav-link">Biomy</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-inner">
+        <h1 class="hero-title">Vítej v <span class="accent">Breathe</span></h1>
+        <p class="hero-sub">
+          Vytvoř si vlastní les. Každá pauza, kterou strávíš v klidu, vyroste tvůj strom.
+          Vyber si biome — práci, studium nebo relax — a nech les růst s tebou.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="start-pause">Začít pauzu</button>
+          <button class="btn btn-outline" id="explore-forest">Projít lesem</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="biomes-preview">
+      <h2 class="section-title">Biomy</h2>
+      <p class="section-sub">Každý svět má svou paletu, stromy, zvířata a zvuky.</p>
+      <div class="biome-grid">
+        <article class="biome-card">
+          <div class="biome-badge">Práce</div>
+          <h3>Focus Woods</h3>
+          <p>Pro soustředěnou práci bez rušivých elementů.</p>
+        </article>
+        <article class="biome-card">
+          <div class="biome-badge">Studium</div>
+          <h3>Study Grove</h3>
+          <p>Klidné prostředí pro čtení a učení.</p>
+        </article>
+        <article class="biome-card">
+          <div class="biome-badge">Chill</div>
+          <h3>Chill Glade</h3>
+          <p>Relaxace a odpočinek mezi úkoly.</p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>&copy; 2026 Breathe. Vytvořeno s klidem.</p>
+    </footer>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
