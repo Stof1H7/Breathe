@@ -215,7 +215,14 @@ body {
     radial-gradient(120% 95% at 50% 18%, #265043 0%, #19382e 52%, #0f241c 100%);
   perspective: 1500px;
   perspective-origin: 50% 48%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
+
+.scene.is-dragging { cursor: grabbing; }
+.scene.is-dragging .cell { cursor: grabbing; }
 
 .world {
   position: absolute;
@@ -223,12 +230,19 @@ body {
   top: 50%;
   width: 220vmax;
   height: 220vmax;
-  transform: translate(-50%, -50%) rotateX(var(--tilt)) scale(var(--cam, 1));
+  transform:
+    translate(-50%, -50%)
+    rotateX(var(--tilt))
+    rotateY(var(--orbit-y, 0deg))
+    scale(var(--cam, 1));
   transform-origin: 50% 50%;
   transform-style: preserve-3d;
   transition: transform 1800ms var(--ease-out);
   will-change: transform;
 }
+
+/* Během tažení a plynulého návratu řídíme transformaci z JS. */
+.scene.is-orbiting .world { transition: none; }
 
 /* ---------- Lesní podlaha (full-bleed) ---------- */
 .scene-floor {

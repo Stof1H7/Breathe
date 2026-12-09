@@ -14,6 +14,7 @@ Uživatel spustí timer („pauzu“) a po jeho plném uplynutí dostane sazenic
 - výběr sazenice otevře 2D plán aktuální šachovnice; klepnutím na volné pole se rostlina zasadí a vyroste,
 - šachovnice 4 × 4 → 6 × 6 → 8 × 8 (jeden strom na políčko),
 - stromy jako objemné billboard modely se stínem, světlem a vrstvenou korunou,
+- celou diorámu lze uchopit kurzorem nebo prstem a natočit ji; po puštění se pohled plynule srovná zpět,
 - dynamická mlha, která se pomalu přelévá přes podlahu a odkrývá jen aktuální desku,
 - jemné oddálení kamery a rozšíření pole, když je deska plná,
 - 7 druhů flóry (smrk, jedle, borovice, modřín, borůvčí, kapradí, mech).

@@ -28,6 +28,7 @@
   /* ---------- DOM ---------- */
 
   const app = document.getElementById("app");
+  const scene = document.getElementById("scene");
   const world = document.getElementById("world");
   const board = document.getElementById("board");
   const boardWrap = document.getElementById("board-wrap");
@@ -792,6 +793,165 @@
 
   renderTimer();
 
+  /* ---------- Otáčení diorámy kurzorem ---------- */
+
+  // Celý les je jedna 3D scéna. Tažením se nakloní a po puštění
+  // se plynule vrátí do výchozího pohledu.
+  const BASE_TILT = 56;
+  const TILT_MIN = 36;
+  const TILT_MAX = 74;
+  const YAW_MAX = 12;
+  const DRAG_THRESHOLD = 6;
+  const SETTLE_MS = 900;
+
+  function clampValue(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function initOrbit() {
+    if (!scene) return;
+
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let startTilt = BASE_TILT;
+    let startYaw = 0;
+    let moved = false;
+    let lastDragEnd = 0;
+    let settleFrame = 0;
+
+    function currentTilt() {
+      return parseFloat(app.style.getPropertyValue("--tilt")) || BASE_TILT;
+    }
+
+    function currentYaw() {
+      return parseFloat(world.style.getPropertyValue("--orbit-y")) || 0;
+    }
+
+    function applyOrbit(tilt, yaw) {
+      app.style.setProperty("--tilt", tilt.toFixed(2) + "deg");
+      world.style.setProperty("--orbit-y", yaw.toFixed(2) + "deg");
+    }
+
+    function clearOrbit() {
+      app.style.removeProperty("--tilt");
+      world.style.removeProperty("--orbit-y");
+    }
+
+    function cancelSettle() {
+      if (settleFrame) {
+        cancelAnimationFrame(settleFrame);
+        settleFrame = 0;
+      }
+    }
+
+    // Plynulý návrat do výchozího pohledu.
+    function settle() {
+      cancelSettle();
+      scene.classList.add("is-orbiting");
+
+      if (prefersReducedMotion) {
+        clearOrbit();
+        scene.classList.remove("is-orbiting");
+        return;
+      }
+
+      const fromTilt = currentTilt();
+      const fromYaw = currentYaw();
+      const startedAt = performance.now();
+
+      function step(now) {
+        const progress = Math.min(1, (now - startedAt) / SETTLE_MS);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        applyOrbit(
+          fromTilt + (BASE_TILT - fromTilt) * eased,
+          fromYaw * (1 - eased)
+        );
+        if (progress < 1) {
+          settleFrame = requestAnimationFrame(step);
+          return;
+        }
+        settleFrame = 0;
+        clearOrbit();
+        scene.classList.remove("is-orbiting");
+      }
+
+      settleFrame = requestAnimationFrame(step);
+    }
+
+    function endDrag(event) {
+      if (event.pointerId !== pointerId) return;
+      pointerId = null;
+      scene.classList.remove("is-dragging");
+      if (moved) {
+        lastDragEnd = performance.now();
+        settle();
+      } else if (scene.classList.contains("is-orbiting")) {
+        // Krátké klepnutí během návratu: návrat plynule pokračuje.
+        settle();
+      }
+    }
+
+    scene.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (pointerId !== null) return;
+
+      pointerId = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      startTilt = currentTilt();
+      startYaw = currentYaw();
+      moved = false;
+      cancelSettle();
+    });
+
+    scene.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== pointerId) return;
+
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+
+      if (!moved) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        moved = true;
+        scene.classList.add("is-dragging", "is-orbiting");
+        if (scene.setPointerCapture) {
+          try { scene.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+        }
+      }
+
+      applyOrbit(
+        clampValue(startTilt - dy * 0.11, TILT_MIN, TILT_MAX),
+        clampValue(startYaw + dx * 0.06, -YAW_MAX, YAW_MAX)
+      );
+    });
+
+    scene.addEventListener("pointerup", endDrag);
+    scene.addEventListener("pointercancel", endDrag);
+    scene.addEventListener("lostpointercapture", endDrag);
+
+    // Po tažení nesmí omylem otevřít košík políčko pod kurzorem.
+    scene.addEventListener(
+      "click",
+      (event) => {
+        if (performance.now() - lastDragEnd < 320) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      },
+      true
+    );
+
+    window.addEventListener("blur", () => {
+      if (pointerId === null) return;
+      pointerId = null;
+      scene.classList.remove("is-dragging");
+      if (moved) settle();
+    });
+  }
+
+  initOrbit();
+
   /* ---------- Reagovat na změnu velikosti ---------- */
 
   window.addEventListener("resize", () => {
@@ -802,7 +962,7 @@
   /* ---------- Test API ---------- */
 
   window.Breathe = {
-    version: "0.7.0",
+    version: "0.8.0",
     ready: true,
     setBiome,
     fillField() {
@@ -840,6 +1000,11 @@
     hasSeed: (speciesId) => basket.has(speciesId),
     open: () => seedOverlay.classList.contains("is-open"),
     planOpen: () => seedView === "plan",
-    complete: () => stageComplete
+    complete: () => stageComplete,
+    orbit: () => ({
+      tilt: parseFloat(app.style.getPropertyValue("--tilt")) || BASE_TILT,
+      yaw: parseFloat(world.style.getPropertyValue("--orbit-y")) || 0,
+      orbiting: scene.classList.contains("is-orbiting")
+    })
   };
 })();
