@@ -1,6 +1,8 @@
 /* =========================================
    Breathe — loading + časovač + 3D diorama
    Šachovnice 4×4 → 6×6 → 8×8, mlha, kamera.
+   Hra: dokončený časovač → sazenice do košíku,
+   výběr sazenice → 2D plán → zasazení do lesa.
    ========================================= */
 
 (function () {
@@ -14,11 +16,14 @@
   const CAMS = [1, 0.98, 0.96];     // oddálení kamery
   const FOG_BASE = [0.92, 0.91, 0.9];
   const HOLE_ATTRS = ["x", "y", "width", "height"];
-  const PREPLANT = 4;
 
   const SPECIES = window.BreatheFlora.species.map((s) => s.id);
   const SPECIES_NAME = {};
-  window.BreatheFlora.species.forEach((s) => (SPECIES_NAME[s.id] = s.name));
+  const SPECIES_BY_ID = {};
+  window.BreatheFlora.species.forEach((s) => {
+    SPECIES_NAME[s.id] = s.name;
+    SPECIES_BY_ID[s.id] = s;
+  });
 
   /* ---------- DOM ---------- */
 
@@ -34,6 +39,23 @@
   const completeReset = document.getElementById("complete-reset");
   const statusEl = document.getElementById("timer-status");
 
+  const seedBasket = document.getElementById("seed-basket");
+  const seedCount = document.getElementById("seed-basket-count");
+  const seedOverlay = document.getElementById("seed-overlay");
+  const seedClose = document.getElementById("seed-close");
+  const seedEyebrow = document.getElementById("seed-eyebrow");
+  const seedTitle = document.getElementById("seed-title");
+  const seedViewList = document.getElementById("seed-view-list");
+  const seedViewPlan = document.getElementById("seed-view-plan");
+  const seedList = document.getElementById("seed-list");
+  const seedEmpty = document.getElementById("seed-empty");
+  const seedPlanLead = document.getElementById("seed-plan-lead");
+  const planGrid = document.getElementById("plan-grid");
+  const seedBack = document.getElementById("seed-back");
+  const rewardToast = document.getElementById("reward-toast");
+  const rewardToastIcon = document.getElementById("reward-toast-icon");
+  const rewardToastText = document.getElementById("reward-toast-text");
+
   let stage = 0;
   let plantedSpecies = new Map(); // "r,c" -> species id
   let bag = [];
@@ -41,7 +63,13 @@
   let stageComplete = false;
   let resizeTimer = null;
   let fieldGeneration = 0;
-  let preplantTimers = [];
+
+  const basket = new Map();       // species id -> počet sazenic
+  let seedView = "list";          // "list" | "plan"
+  let selectedSpecies = null;
+  let lastFocus = null;
+  let rewardTimer = null;
+  let pulseTimer = null;
 
   /* ---------- Pomocné ---------- */
 
@@ -49,6 +77,12 @@
   function capacity() { return SIZES[stage] * SIZES[stage]; }
   function plantedCount() { return plantedSpecies.size; }
   function cellKey(r, c) { return r + "," + c; }
+
+  function basketSize() {
+    let total = 0;
+    basket.forEach((count) => { total += count; });
+    return total;
+  }
 
   function shuffle(arr) {
     const out = arr.slice();
@@ -68,7 +102,6 @@
 
   function announce(msg) {
     if (statusEl) statusEl.textContent = msg;
-    if (hintText) hintText.textContent = msg;
   }
 
   /* ---------- Fáze / mlha / kamera ---------- */
@@ -153,8 +186,226 @@
       hintText.textContent = "Celá šachovnice je zalesněná";
     } else if (busy) {
       hintText.textContent = "Mlha se rozplývá…";
+    } else if (basketSize() > 0) {
+      hintText.textContent = `Vyber sazenici z košíku · ${plantedCount()} / ${capacity()}`;
     } else {
-      hintText.textContent = `Klikni na prázdná pole · ${plantedCount()} / ${capacity()}`;
+      hintText.textContent = `Dokonči časovač a získej sazenici · ${plantedCount()} / ${capacity()}`;
+    }
+  }
+
+  /* ---------- Košík se sazenicemi ---------- */
+
+  function updateBasketUI() {
+    const total = basketSize();
+    seedCount.textContent = String(total);
+    seedBasket.classList.toggle("has-seeds", total > 0);
+    seedBasket.setAttribute(
+      "aria-label",
+      total ? `Otevřít košík sazenic, ${total}` : "Otevřít košík sazenic, prázdný"
+    );
+
+    if (seedView === "plan" && (!selectedSpecies || !basket.has(selectedSpecies))) {
+      showListView();
+    } else if (seedView === "plan") {
+      renderPlan();
+    } else {
+      renderSeedList();
+    }
+  }
+
+  function renderSeedList() {
+    const entries = window.BreatheFlora.species.filter((sp) => basket.has(sp.id));
+    seedList.innerHTML = "";
+    seedList.hidden = entries.length === 0;
+    seedEmpty.hidden = entries.length > 0;
+
+    entries.forEach((sp) => {
+      const count = basket.get(sp.id);
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "seed-item";
+      item.dataset.species = sp.id;
+      item.setAttribute("aria-label", `Vybrat sazenici ${sp.name}, v košíku ${count}`);
+      item.innerHTML =
+        `<span class="seed-thumb" aria-hidden="true">${window.BreatheFlora.treeSvg(sp.id)}</span>` +
+        `<span class="seed-copy">` +
+        `<span class="seed-name">${sp.name}</span>` +
+        `<span class="seed-latin">${sp.latin}</span>` +
+        `</span>` +
+        `<span class="seed-count" aria-hidden="true">×${count}</span>` +
+        `<span class="seed-cta" aria-hidden="true">Zasadit</span>`;
+      item.addEventListener("click", () => showPlanView(sp.id));
+      seedList.appendChild(item);
+    });
+  }
+
+  function showListView(shouldFocus) {
+    seedView = "list";
+    selectedSpecies = null;
+    seedViewList.hidden = false;
+    seedViewPlan.hidden = true;
+    seedEyebrow.textContent = "Košík";
+    seedTitle.textContent = "Sazenice";
+    renderSeedList();
+    if (shouldFocus) {
+      requestAnimationFrame(() => {
+        const target = seedList.querySelector(".seed-item") || seedClose;
+        if (target) target.focus();
+      });
+    }
+  }
+
+  function showPlanView(speciesId) {
+    if (!basket.has(speciesId)) return;
+    seedView = "plan";
+    selectedSpecies = speciesId;
+    seedViewList.hidden = true;
+    seedViewPlan.hidden = false;
+    seedEyebrow.textContent = "2D plán šachovnice";
+    seedTitle.textContent = `Zasadit: ${SPECIES_NAME[speciesId]}`;
+    renderPlan();
+    requestAnimationFrame(() => {
+      const free = planGrid.querySelector(".plan-cell.is-free");
+      if (free) free.focus();
+    });
+  }
+
+  function renderPlan() {
+    if (!selectedSpecies) return;
+    const n = nValue();
+    planGrid.style.setProperty("--n", n);
+    planGrid.classList.toggle("is-locked", busy || stageComplete);
+    planGrid.innerHTML = "";
+    let free = 0;
+
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const key = cellKey(r, c);
+        const speciesId = plantedSpecies.get(key);
+
+        if (speciesId) {
+          const cell = document.createElement("div");
+          cell.className = "plan-cell is-occupied";
+          cell.setAttribute("role", "img");
+          cell.setAttribute("aria-label", `${SPECIES_NAME[speciesId]} — obsazeno`);
+          cell.innerHTML = `<span class="plan-dot" style="--sp-color:${SPECIES_BY_ID[speciesId].color}" aria-hidden="true"></span>`;
+          planGrid.appendChild(cell);
+        } else {
+          free++;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "plan-cell is-free" + ((r + c) % 2 === 1 ? " is-alt" : "");
+          btn.dataset.r = r;
+          btn.dataset.c = c;
+          btn.setAttribute("aria-label", `Zasadit sem, políčko ${r + 1}-${c + 1}`);
+          btn.innerHTML = `<span class="plan-plus" aria-hidden="true"></span>`;
+          btn.addEventListener("click", () => plantFromBasket(r, c));
+          planGrid.appendChild(btn);
+        }
+      }
+    }
+
+    if (busy) {
+      seedPlanLead.textContent = "Mlha se rozplývá…";
+    } else if (stageComplete) {
+      seedPlanLead.textContent = "Les je hotový. Můžeš začít znovu.";
+    } else if (free === 0) {
+      seedPlanLead.textContent = "Šachovnice je plná.";
+    } else {
+      seedPlanLead.textContent = `Vyber volné políčko · ${free} z ${n * n} volných`;
+    }
+  }
+
+  function openBasket() {
+    lastFocus = document.activeElement;
+    showListView();
+    seedOverlay.classList.add("is-open");
+    seedOverlay.setAttribute("aria-hidden", "false");
+    seedBasket.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => {
+      const target = seedList.querySelector(".seed-item") || seedClose;
+      if (target) target.focus();
+    });
+  }
+
+  function closeBasket(opts) {
+    seedOverlay.classList.remove("is-open");
+    seedOverlay.setAttribute("aria-hidden", "true");
+    seedBasket.setAttribute("aria-expanded", "false");
+    seedView = "list";
+    selectedSpecies = null;
+
+    if (opts && opts.restore === false) return;
+    if (lastFocus && document.contains(lastFocus)) {
+      lastFocus.focus();
+    } else if (seedBasket) {
+      seedBasket.focus();
+    }
+  }
+
+  function trapFocus(event) {
+    const focusables = Array.from(
+      seedOverlay.querySelectorAll("button:not([disabled]), [href], input, [tabindex]:not([tabindex='-1'])")
+    ).filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function addSeedling(speciesId) {
+    const id = speciesId || drawSpecies();
+    basket.set(id, (basket.get(id) || 0) + 1);
+    updateBasketUI();
+    updateHint();
+    showReward(id);
+    announce(`Nová sazenice: ${SPECIES_NAME[id]}. V košíku ${basketSize()}.`);
+  }
+
+  function showReward(speciesId) {
+    rewardToastIcon.innerHTML = window.BreatheFlora.treeSvg(speciesId);
+    rewardToastText.textContent = SPECIES_NAME[speciesId] || "Sazenice";
+    rewardToast.classList.add("is-visible");
+    app.classList.add("is-rewarding");
+
+    seedBasket.classList.remove("is-pulsing");
+    void seedBasket.offsetWidth;
+    seedBasket.classList.add("is-pulsing");
+
+    clearTimeout(rewardTimer);
+    clearTimeout(pulseTimer);
+    rewardTimer = setTimeout(() => {
+      rewardToast.classList.remove("is-visible");
+      app.classList.remove("is-rewarding");
+    }, 4400);
+    pulseTimer = setTimeout(() => seedBasket.classList.remove("is-pulsing"), 900);
+  }
+
+  function plantFromBasket(r, c) {
+    if (busy || stageComplete || !selectedSpecies) return;
+    if (plantedSpecies.has(cellKey(r, c))) return;
+    if (!basket.has(selectedSpecies)) return;
+
+    const speciesId = selectedSpecies;
+    const left = basket.get(speciesId) - 1;
+    if (left > 0) basket.set(speciesId, left);
+    else basket.delete(speciesId);
+
+    placePlant(r, c, speciesId, true);
+    announce(`${SPECIES_NAME[speciesId]} zasazen. ${plantedCount()} z ${capacity()}.`);
+
+    if (basket.has(speciesId)) {
+      selectedSpecies = speciesId;
+      updateBasketUI();
+    } else {
+      updateBasketUI();
+      closeBasket();
     }
   }
 
@@ -169,6 +420,7 @@
       for (let c = 0; c < n; c++) {
         const btn = document.createElement("button");
         btn.type = "button";
+        btn.tabIndex = -1;
         btn.className = "cell";
         btn.dataset.r = r;
         btn.dataset.c = c;
@@ -179,12 +431,15 @@
           paintCell(btn, plantedSpecies.get(key), false);
         } else {
           btn.classList.add("empty");
-          btn.setAttribute("aria-label", `Zasadit strom na políčku ${r + 1}-${c + 1}`);
+          btn.setAttribute("aria-label", "Otevřít košík sazenic");
           const mark = document.createElement("span");
           mark.className = "cell-mark";
           mark.setAttribute("aria-hidden", "true");
           btn.appendChild(mark);
-          btn.addEventListener("click", () => plantCell(btn, r, c));
+          btn.addEventListener("click", () => {
+            if (busy || stageComplete) return;
+            openBasket();
+          });
         }
         board.appendChild(btn);
       }
@@ -205,20 +460,23 @@
     btn.appendChild(tree);
   }
 
-  function plantCell(btn, r, c, silent) {
-    if (busy || stageComplete || plantedSpecies.has(cellKey(r, c))) return;
+  function placePlant(r, c, speciesId, animate) {
+    const key = cellKey(r, c);
+    if (plantedSpecies.has(key)) return false;
+    plantedSpecies.set(key, speciesId);
 
-    const species = drawSpecies();
-    plantedSpecies.set(cellKey(r, c), species);
-    paintCell(btn, species, true);
+    const btn = board.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+    if (btn) paintCell(btn, speciesId, animate);
+
     updateHint();
+    checkFull();
+    return true;
+  }
 
-    if (!silent) {
-      announce(`${SPECIES_NAME[species]} zasazen. ${plantedCount()} z ${capacity()}.`);
-    }
-
-    if (plantedCount() >= capacity()) {
+  function checkFull() {
+    if (!busy && !stageComplete && plantedCount() >= capacity()) {
       busy = true;
+      updateHint();
       setTimeout(finishStage, 650);
     }
   }
@@ -226,8 +484,8 @@
   /* ---------- Dokončení fáze / rozšíření ---------- */
 
   function finishStage() {
-    clearPreplantTimers();
     const gen = fieldGeneration;
+    closeBasket({ restore: false });
 
     if (stage >= SIZES.length - 1) {
       stageComplete = true;
@@ -280,11 +538,18 @@
 
   function resetField() {
     fieldGeneration++;
-    clearPreplantTimers();
     busy = false;
     stageComplete = false;
     stage = 0;
     plantedSpecies = new Map();
+    basket.clear();
+    selectedSpecies = null;
+    closeBasket({ restore: false });
+    clearTimeout(rewardTimer);
+    clearTimeout(pulseTimer);
+    rewardToast.classList.remove("is-visible");
+    seedBasket.classList.remove("is-pulsing");
+    app.classList.remove("is-rewarding");
     refillBag();
     mistVeil.classList.remove("is-active");
     completeEl.classList.remove("visible");
@@ -292,31 +557,8 @@
     setStageVars();
     buildBoard(false);
     updateFogHole(false);
+    updateBasketUI();
     updateHint();
-    preplant();
-  }
-
-  function clearPreplantTimers() {
-    preplantTimers.forEach((id) => clearTimeout(id));
-    preplantTimers = [];
-  }
-
-  function preplant() {
-    clearPreplantTimers();
-    const gen = fieldGeneration;
-    const n = nValue();
-    const cells = shuffle(Array.from({ length: n * n }, (_, i) => i)).slice(0, PREPLANT);
-    cells.forEach((idx, i) => {
-      preplantTimers.push(
-        setTimeout(() => {
-          if (gen !== fieldGeneration) return;
-          const r = Math.floor(idx / n);
-          const c = idx % n;
-          const btn = board.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-          if (btn) plantCell(btn, r, c, true);
-        }, 450 + i * 170)
-      );
-    });
   }
 
   /* ---------- Start pole ---------- */
@@ -330,8 +572,8 @@
     setStageVars();
     buildBoard(false);
     updateFogHole(false);
+    updateBasketUI();
     updateHint();
-    preplant();
   }
 
   /* ---------- Loading screen ---------- */
@@ -438,13 +680,14 @@
   }
 
   function timerFinish() {
+    if (timerCompleted) return;
     running = false;
     timerCompleted = true;
     remainingMs = 0;
     stopTicking();
-    noteEl.textContent = "Hotovo — dopřej si pauzu";
+    noteEl.textContent = "Hotovo — sazenice je v košíku";
     renderTimer();
-    if (statusEl) statusEl.textContent = "Čas vypršel. Dopřej si pauzu.";
+    addSeedling(drawSpecies());
   }
 
   function tick() {
@@ -465,7 +708,7 @@
     stopTicking();
     tickId = setInterval(tick, 200);
     renderTimer();
-    if (statusEl) statusEl.textContent = "Časovač spuštěn.";
+    announce("Časovač spuštěn.");
   }
 
   function pauseTimer() {
@@ -474,7 +717,7 @@
     running = false;
     stopTicking();
     renderTimer();
-    if (statusEl) statusEl.textContent = "Časovač pozastaven.";
+    announce("Časovač pozastaven.");
   }
 
   function timerReset() {
@@ -485,7 +728,7 @@
     remainingMs = totalMs;
     noteEl.textContent = BIOMES[currentBiome].note;
     renderTimer();
-    if (statusEl) statusEl.textContent = "Časovač restartován.";
+    announce("Časovač restartován.");
   }
 
   function setBiome(key) {
@@ -512,6 +755,13 @@
   timerResetBtn.addEventListener("click", timerReset);
   completeReset.addEventListener("click", resetField);
 
+  seedBasket.addEventListener("click", openBasket);
+  seedClose.addEventListener("click", closeBasket);
+  seedBack.addEventListener("click", () => showListView(true));
+  seedOverlay.addEventListener("click", (event) => {
+    if (event.target === seedOverlay) closeBasket();
+  });
+
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       if (!tab.disabled) setBiome(tab.dataset.biome);
@@ -519,6 +769,17 @@
   });
 
   document.addEventListener("keydown", (event) => {
+    if (seedOverlay.classList.contains("is-open")) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (seedView === "plan") showListView(true);
+        else closeBasket();
+      } else if (event.key === "Tab") {
+        trapFocus(event);
+      }
+      return;
+    }
+
     if (event.code !== "Space" || event.repeat) return;
     const target = event.target;
     if (target instanceof HTMLElement) {
@@ -541,7 +802,7 @@
   /* ---------- Test API ---------- */
 
   window.Breathe = {
-    version: "0.6.0",
+    version: "0.7.0",
     ready: true,
     setBiome,
     fillField() {
@@ -549,20 +810,36 @@
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
           if (!plantedSpecies.has(cellKey(r, c))) {
-            const btn = board.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-            if (btn) plantCell(btn, r, c, true);
+            placePlant(r, c, drawSpecies(), true);
           }
         }
       }
     },
     plant(r, c) {
-      const btn = board.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-      if (btn) plantCell(btn, r, c, false);
+      if (plantedSpecies.has(cellKey(r, c))) return;
+      placePlant(r, c, drawSpecies(), true);
     },
+    plantSeed(r, c, speciesId) {
+      placePlant(r, c, speciesId || drawSpecies(), true);
+    },
+    seed(speciesId) {
+      addSeedling(speciesId || drawSpecies());
+    },
+    finishTimer() {
+      remainingMs = 0;
+      timerFinish();
+    },
+    openBasket,
+    closeBasket,
     resetField,
     stage: () => stage,
     planted: () => plantedCount(),
     capacity: () => capacity(),
+    seedlings: () => basketSize(),
+    basketSpecies: () => Array.from(basket.keys()),
+    hasSeed: (speciesId) => basket.has(speciesId),
+    open: () => seedOverlay.classList.contains("is-open"),
+    planOpen: () => seedView === "plan",
     complete: () => stageComplete
   };
 })();

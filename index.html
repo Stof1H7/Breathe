@@ -147,12 +147,62 @@
         <path d="M12 14c0-4 3-7 7-7 0 4-3 7-7 7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
         <path d="M12 16c-3 0-6-2-6-6 4 0 6 2 6 6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
       </svg>
-      <span id="field-hint-text">Klikni na prázdná pole</span>
+      <span id="field-hint-text">Dokonči časovač a získej sazenici</span>
     </p>
+
+    <!-- Košík se sazenicemi -->
+    <button class="seed-basket" id="seed-basket" type="button" aria-label="Otevřít košík sazenic, prázdný" aria-haspopup="dialog" aria-expanded="false">
+      <svg class="seed-basket-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 21v-7.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M12 13.5c0-3.7 2.7-6.5 6.3-6.5 0 3.7-2.6 6.5-6.3 6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M12 15.5C8.8 15.5 6 13.3 6 9.6c3.6 0 6 2.2 6 5.9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+      <span class="seed-basket-label">Sazenice</span>
+      <span class="seed-basket-count" id="seed-basket-count">0</span>
+    </button>
+
+    <!-- Odměna za dokončený časovač -->
+    <div class="reward-toast" id="reward-toast" aria-hidden="true">
+      <span class="reward-toast-icon" id="reward-toast-icon" aria-hidden="true"></span>
+      <span class="reward-toast-copy">
+        <span class="reward-toast-eyebrow">Nová sazenice</span>
+        <span class="reward-toast-text" id="reward-toast-text"></span>
+        <span class="reward-toast-meta">Uloženo do košíku</span>
+      </span>
+    </div>
+
+    <!-- Košík + 2D plán šachovnice -->
+    <div class="seed-overlay" id="seed-overlay" aria-hidden="true">
+      <div class="seed-card" role="dialog" aria-modal="true" aria-labelledby="seed-title">
+        <header class="seed-head">
+          <div>
+            <p class="seed-eyebrow" id="seed-eyebrow">Košík</p>
+            <h2 class="seed-title" id="seed-title">Sazenice</h2>
+          </div>
+          <button type="button" class="seed-close" id="seed-close" aria-label="Zavřít košík">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+
+        <div class="seed-view" id="seed-view-list">
+          <p class="seed-lead">Dokonči celý časovač a získej sazenici. Vyber ji z košíku a zasaď do lesa.</p>
+          <div class="seed-list" id="seed-list"></div>
+          <p class="seed-empty" id="seed-empty" hidden>Košík je zatím prázdný. Dokonči časovač a získej první sazenici.</p>
+        </div>
+
+        <div class="seed-view" id="seed-view-plan" hidden>
+          <p class="seed-lead" id="seed-plan-lead">Vyber volné políčko.</p>
+          <div class="plan-grid" id="plan-grid" role="group" aria-label="2D plán šachovnice"></div>
+          <button type="button" class="seed-back" id="seed-back">Zpět do košíku</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Menu biomů v dolní části uprostřed -->
     <nav class="biome-dock" aria-label="Přepínání biomů">
-      <button class="biome-tab is-active" type="button" data-biome="focus" aria-pressed="true">
+      <button class="biome-tab is-active" type="button" data-biome="focus" aria-pressed="true" aria-label="Focus">
         <svg class="biome-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19.5 4.5c0 7.2-4.2 11.3-9.6 11.3-1.5 0-2.8-.4-3.8-1.1C7 8.9 12.2 4.5 19.5 4.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M6 18c1.7-3.4 4.4-5.8 8.4-7.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -160,7 +210,7 @@
         <span class="biome-name">Focus</span>
       </button>
 
-      <button class="biome-tab" type="button" data-biome="study" aria-pressed="false" disabled title="Study Grove — připravujeme">
+      <button class="biome-tab" type="button" data-biome="study" aria-pressed="false" aria-label="Study" disabled title="Study Grove — připravujeme">
         <svg class="biome-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -168,7 +218,7 @@
         <span class="biome-name">Study</span>
       </button>
 
-      <button class="biome-tab" type="button" data-biome="chill" aria-pressed="false" disabled title="Chill Glade — připravujeme">
+      <button class="biome-tab" type="button" data-biome="chill" aria-pressed="false" aria-label="Chill" disabled title="Chill Glade — připravujeme">
         <svg class="biome-icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
           <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
