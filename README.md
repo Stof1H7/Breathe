@@ -4,14 +4,15 @@ Klidná, atmosférická webová aplikace s relaxačními, pracovními a studijn�
 
 ## O projektu
 
-Uživatel spustí timer („pauzu“) a během ní mu v lese roste strom. Každý biome (práce, studium, relax) je samostatný svět s vlastní paletou, stromy, zvířaty a zvuky. Les je vykreslen v pohledu zezhora (bird's-eye) jako jemná malba lesní podlahy, do které se sází stromy na šachovnici polí.
+Uživatel spustí timer („pauzu“) a během ní mu v lese roste strom. Každý biome (práce, studium, relax) je samostatný svět s vlastní paletou, stromy, zvířaty a zvuky. Focus les je vykreslený jako 3D diorama: nakloněná kamera shora, objemná lesní podlaha, stromy stojící na desce a dynamická mlha, která obklopuje vše kromě aktuální šachovnice.
 
 ## Stav
 
-🚧 **Prototyp Focus lesa** — celoobrazovková scéna zezhora, světlý glass overlay časovače a menu biomů. Funguje časovač, loading animace, sázení stromů na šachovnici, postupná mlha a rozšiřování lesa:
+🚧 **Prototyp Focus lesa** — celoobrazovková 3D scéna s nakloněnou kamerou, světlý glass overlay časovače a menu biomů. Funguje časovač, loading animace, sázení stromů na šachovnici, dynamická mlha a rozšiřování lesa:
 
 - šachovnice 4 × 4 → 6 × 6 → 8 × 8 (jeden strom na políčko),
-- plynulá mlha, která se sázením odkrývá a mezi fázemi na chvíli zavře,
+- stromy jako objemné billboard modely se stínem, světlem a vrstvenou korunou,
+- dynamická mlha, která se pomalu přelévá přes podlahu a odkrývá jen aktuální desku,
 - jemné oddálení kamery a rozšíření pole, když je deska plná,
 - 7 druhů flóry (smrk, jedle, borovice, modřín, borůvčí, kapradí, mech).
 
@@ -26,7 +27,7 @@ Breathe/
 │   └── style.css       # Komponentové styly scény, mlhy, desky a UI
 ├── js/
 │   ├── app.js          # Loading, časovač, sázení, mlha, fáze a kamera
-│   └── trees.js        # Top-down SVG modely flóry (window.BreatheFlora)
+│   └── trees.js        # Objemné SVG modely flóry (window.BreatheFlora)
 ├── src/
 │   └── styles/
 │       └── theme.css   # Design tokeny (barvy, spacing, motion)
@@ -61,7 +62,7 @@ Pak otevřít `http://localhost:8000`.
 
 - **Kliknutí na prázdné políčko** zasadí strom.
 - **Mezerník** spustí nebo pozastaví časovač.
-- Po zaplnění celé desky se les rozšíří a mlha odhalí nová pole.
+- Po zaplnění celé desky se les rozšíří; na chvíli ho zahalí mlžná opona a pak se odhalí nová, větší šachovnice.
 
 Pro rychlé testování je v konzoli dostupné `window.Breathe` (`fillField()`, `plant(r, c)`, `resetField()`, `stage()`, `planted()`, `capacity()`).
 

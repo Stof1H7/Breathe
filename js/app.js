@@ -1,5 +1,5 @@
 /* =========================================
-   Breathe — loading + časovač + top-down les
+   Breathe — loading + časovač + 3D diorama
    Šachovnice 4×4 → 6×6 → 8×8, mlha, kamera.
    ========================================= */
 
@@ -11,8 +11,9 @@
   /* ---------- Herní konstanty ---------- */
 
   const SIZES = [4, 6, 8];          // šachovnice
-  const CAMS = [1, 0.96, 0.92];     // oddálení kamery
-  const FOG_BASE = [0.55, 0.5, 0.45];
+  const CAMS = [1, 0.98, 0.96];     // oddálení kamery
+  const FOG_BASE = [0.92, 0.91, 0.9];
+  const HOLE_ATTRS = ["x", "y", "width", "height"];
   const PREPLANT = 4;
 
   const SPECIES = window.BreatheFlora.species.map((s) => s.id);
@@ -24,8 +25,10 @@
   const app = document.getElementById("app");
   const world = document.getElementById("world");
   const board = document.getElementById("board");
+  const boardWrap = document.getElementById("board-wrap");
   const fog = document.getElementById("fog");
-  const fogHoles = document.getElementById("fog-holes");
+  const fogHole = document.getElementById("fog-hole");
+  const mistVeil = document.getElementById("mist-veil");
   const hintText = document.getElementById("field-hint-text");
   const completeEl = document.getElementById("field-complete");
   const completeReset = document.getElementById("complete-reset");
@@ -39,7 +42,6 @@
   let resizeTimer = null;
   let fieldGeneration = 0;
   let preplantTimers = [];
-  let fogCloseTimer = null;
 
   /* ---------- Pomocné ---------- */
 
@@ -72,15 +74,77 @@
   /* ---------- Fáze / mlha / kamera ---------- */
 
   function fogOpacity() {
-    const base = FOG_BASE[stage];
-    const fill = capacity() ? plantedCount() / capacity() : 0;
-    return Math.max(0.06, base * (1 - 0.55 * fill)).toFixed(3);
+    return FOG_BASE[stage].toFixed(3);
   }
 
   function setStageVars() {
     app.dataset.stage = String(stage);
     world.style.setProperty("--cam", CAMS[stage]);
     fog.style.setProperty("--fog", fogOpacity());
+  }
+
+  /* ---------- Mlha: díra přesně kolem aktuální šachovnice ---------- */
+
+  function holeTarget() {
+    const w = world.clientWidth || 1;
+    const h = world.clientHeight || 1;
+    const bw = boardWrap.offsetWidth || 1;
+    const bh = boardWrap.offsetHeight || 1;
+    const padX = bw * 0.025;
+    const padY = bh * 0.035;
+    const left = boardWrap.offsetLeft - bw / 2 - padX;
+    const top = boardWrap.offsetTop - bh / 2 - padY;
+    return {
+      x: (left / w) * 1000,
+      y: (top / h) * 1000,
+      width: ((bw + padX * 2) / w) * 1000,
+      height: ((bh + padY * 2) / h) * 1000
+    };
+  }
+
+  function closedHoleTarget() {
+    const target = holeTarget();
+    return {
+      x: target.x + target.width / 2,
+      y: target.y + target.height / 2,
+      width: 0,
+      height: 0
+    };
+  }
+
+  function setFogHole(target, animate, dur) {
+    const current = {};
+    HOLE_ATTRS.forEach((attr) => {
+      const prop = fogHole[attr];
+      current[attr] =
+        prop && prop.animVal ? prop.animVal.value : parseFloat(fogHole.getAttribute(attr)) || 0;
+    });
+
+    fogHole.querySelectorAll("animate").forEach((a) => a.remove());
+
+    if (!animate) {
+      HOLE_ATTRS.forEach((attr) => {
+        fogHole.setAttribute(attr, Math.max(0, target[attr]).toFixed(2));
+      });
+      return;
+    }
+
+    HOLE_ATTRS.forEach((attr) => {
+      const anim = document.createElementNS(SVG_NS, "animate");
+      anim.setAttribute("attributeName", attr);
+      anim.setAttribute("from", Math.max(0, current[attr]).toFixed(2));
+      anim.setAttribute("to", Math.max(0, target[attr]).toFixed(2));
+      anim.setAttribute("dur", ((dur || 900) / 1000).toFixed(2) + "s");
+      anim.setAttribute("fill", "freeze");
+      anim.setAttribute("calcMode", "spline");
+      anim.setAttribute("keyTimes", "0;1");
+      anim.setAttribute("keySplines", "0.33 1 0.4 1");
+      fogHole.appendChild(anim);
+    });
+  }
+
+  function updateFogHole(animate, dur) {
+    setFogHole(holeTarget(), animate, dur);
   }
 
   function updateHint() {
@@ -147,8 +211,6 @@
     const species = drawSpecies();
     plantedSpecies.set(cellKey(r, c), species);
     paintCell(btn, species, true);
-    addFogHole(btn, true);
-    fog.style.setProperty("--fog", fogOpacity());
     updateHint();
 
     if (!silent) {
@@ -161,75 +223,6 @@
     }
   }
 
-  /* ---------- Mlha: dírky kolem stromů ---------- */
-
-  function addFogHole(cellEl, animate) {
-    const wr = world.getBoundingClientRect();
-    const cr = cellEl.getBoundingClientRect();
-    if (!wr.width || !cr.width) return;
-
-    const cx = ((cr.left + cr.width / 2 - wr.left) / wr.width) * 1000;
-    const cy = ((cr.top + cr.height / 2 - wr.top) / wr.height) * 1000;
-    const radius = (Math.max(cr.width, cr.height) / wr.width) * 1000 * 0.68;
-
-    const circle = document.createElementNS(SVG_NS, "circle");
-    circle.setAttribute("cx", cx.toFixed(2));
-    circle.setAttribute("cy", cy.toFixed(2));
-    circle.setAttribute("fill", "#000000");
-
-    if (animate) {
-      circle.setAttribute("r", "0");
-      const anim = document.createElementNS(SVG_NS, "animate");
-      anim.setAttribute("attributeName", "r");
-      anim.setAttribute("from", "0");
-      anim.setAttribute("to", radius.toFixed(2));
-      anim.setAttribute("dur", "1.1s");
-      anim.setAttribute("fill", "freeze");
-      anim.setAttribute("calcMode", "spline");
-      anim.setAttribute("keyTimes", "0;1");
-      anim.setAttribute("keySplines", "0.22 1 0.36 1");
-      circle.appendChild(anim);
-    } else {
-      circle.setAttribute("r", radius.toFixed(2));
-    }
-
-    fogHoles.appendChild(circle);
-  }
-
-  function refreshFogHoles(animate) {
-    fogHoles.innerHTML = "";
-    board.querySelectorAll(".cell.planted").forEach((cell) => addFogHole(cell, !!animate));
-  }
-
-  /* Plynulé zavření děr ve mlze před rozšířením desky. */
-  function closeFogHoles(dur) {
-    clearTimeout(fogCloseTimer);
-    const circles = Array.from(fogHoles.querySelectorAll("circle"));
-    if (!circles.length) return;
-
-    circles.forEach((circle) => {
-      let current = parseFloat(circle.getAttribute("r")) || 0;
-      try { current = circle.r.animVal.value; } catch (_) { /* noop */ }
-      circle.querySelectorAll("animate").forEach((a) => a.remove());
-      circle.setAttribute("r", current.toFixed(2));
-
-      const anim = document.createElementNS(SVG_NS, "animate");
-      anim.setAttribute("attributeName", "r");
-      anim.setAttribute("from", current.toFixed(2));
-      anim.setAttribute("to", "0");
-      anim.setAttribute("dur", (dur / 1000).toFixed(2) + "s");
-      anim.setAttribute("fill", "freeze");
-      anim.setAttribute("calcMode", "spline");
-      anim.setAttribute("keyTimes", "0;1");
-      anim.setAttribute("keySplines", "0.4 0 0.6 1");
-      circle.appendChild(anim);
-    });
-
-    fogCloseTimer = setTimeout(() => {
-      fogHoles.innerHTML = "";
-    }, dur + 80);
-  }
-
   /* ---------- Dokončení fáze / rozšíření ---------- */
 
   function finishStage() {
@@ -239,16 +232,17 @@
     if (stage >= SIZES.length - 1) {
       stageComplete = true;
       busy = false;
-      fog.style.setProperty("--fog", "0");
       completeEl.classList.add("visible");
       completeEl.setAttribute("aria-hidden", "false");
       updateHint();
       return;
     }
 
-    // Mlha se na chvíli zavře, pod ní se deska rozšíří a pak se znovu odkrývá.
-    closeFogHoles(650);
-    fog.style.setProperty("--fog", "1");
+    // Mlha se stáhne kolem desky, pod oponou se deska rozšíří
+    // a pak se znovu rozevře na nový, větší les.
+    busy = true;
+    setFogHole(closedHoleTarget(), true, 480);
+    mistVeil.classList.add("is-active");
 
     setTimeout(() => {
       if (gen !== fieldGeneration) return;
@@ -262,8 +256,8 @@
 
       stage++;
       setStageVars();
-      fog.style.setProperty("--fog", "1");
       buildBoard(true);
+      updateFogHole(false);
 
       board.querySelectorAll(".cell.empty").forEach((cell, i) => {
         cell.classList.add("is-new");
@@ -274,32 +268,30 @@
 
       setTimeout(() => {
         if (gen !== fieldGeneration) return;
-        refreshFogHoles(true);
-        fog.style.setProperty("--fog", fogOpacity());
+        mistVeil.classList.remove("is-active");
         setTimeout(() => {
           if (gen !== fieldGeneration) return;
           busy = false;
           updateHint();
-        }, 1300);
-      }, 80);
-    }, 900);
+        }, 780);
+      }, 60);
+    }, 560);
   }
 
   function resetField() {
     fieldGeneration++;
     clearPreplantTimers();
-    clearTimeout(fogCloseTimer);
     busy = false;
     stageComplete = false;
     stage = 0;
     plantedSpecies = new Map();
     refillBag();
-    fogHoles.innerHTML = "";
+    mistVeil.classList.remove("is-active");
     completeEl.classList.remove("visible");
     completeEl.setAttribute("aria-hidden", "true");
     setStageVars();
-    fog.style.setProperty("--fog", FOG_BASE[0]);
     buildBoard(false);
+    updateFogHole(false);
     updateHint();
     preplant();
   }
@@ -337,6 +329,7 @@
     refillBag();
     setStageVars();
     buildBoard(false);
+    updateFogHole(false);
     updateHint();
     preplant();
   }
@@ -542,15 +535,13 @@
 
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      if (!busy) refreshFogHoles();
-    }, 180);
+    resizeTimer = setTimeout(() => updateFogHole(false), 180);
   });
 
   /* ---------- Test API ---------- */
 
   window.Breathe = {
-    version: "0.5.0",
+    version: "0.6.0",
     ready: true,
     setBiome,
     fillField() {
