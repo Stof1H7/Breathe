@@ -49,6 +49,7 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  overflow: hidden;
   transition: opacity var(--transition-slower), visibility var(--transition-slower);
 }
 
@@ -79,8 +80,8 @@ body {
   width: var(--icon-w);
   aspect-ratio: 314 / 432;
   z-index: 2;
-  /* přesun z prostředka doleva */
-  animation: iconToLeft var(--duration-slower) var(--ease-out) 1400ms both;
+  /* Ikona nejdřív stojí celá ve středu; text do ní narazí a posune ji doleva */
+  animation: iconPushed calc(var(--duration-slow) * 2) var(--ease-out) 1400ms both;
 }
 
 .icon-wrap img {
@@ -115,14 +116,15 @@ body {
   animation-delay: 600ms;
 }
 
-/* Nápis dynamicky najede z prava do finální pozice; startuje až když je ikona
-   dostatečně vlevo, takže se s ní nikdy nepřekryje. */
+/* Nápis najede z prava, dotkne se hotové ikony a pak ji společným pohybem
+   odtlačí doleva. Startuje až když jsou listy dorostlé, takže se s ikonou
+   nikdy nepřekryje a nejdřív je vidět celá ikona. */
 .wordmark {
   width: var(--text-w);
   z-index: 1;
   transform: translate(-50%, -50%)
     translateX(calc((var(--icon-w) + var(--gap)) * 0.5));
-  animation: wordmarkIn var(--duration-slow) var(--ease-out) 1600ms both;
+  animation: wordmarkPush calc(var(--duration-slow) * 2) var(--ease-out) 1400ms both;
 }
 
 .wordmark-img {
@@ -154,25 +156,39 @@ body {
   }
 }
 
-@keyframes iconToLeft {
-  from {
-    transform: translate(-50%, -50%);
+/* Ikona drží střed, dokud do ní nápis nenarazí (50 %), pak s ním odjede vlevo */
+@keyframes iconPushed {
+  0%,
+  50% {
+    transform: translate(-50%, -50%) translateX(0);
   }
-  to {
+  50% {
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
     transform: translate(-50%, -50%)
       translateX(calc((var(--text-w) + var(--gap)) * -0.5));
   }
 }
 
-/* Nájezd nápisu: posun z prava + fade + jemné zvětšení (dynamika, ne jen zjevení) */
-@keyframes wordmarkIn {
-  from {
+/* Nájezd nápisu (0–50 %) + společné odtlačení ikony (50–100 %)
+   Kontaktní pozice: levá hrana nápisu se dotkne pravé hrany ikony. */
+@keyframes wordmarkPush {
+  0% {
     opacity: 0;
     transform: translate(-50%, -50%)
-      translateX(calc((var(--icon-w) + var(--gap)) * 0.5 + 180px))
+      translateX(calc((var(--icon-w) + var(--text-w)) * 0.5 + var(--gap) + 180px))
       scale(0.96);
+    animation-timing-function: var(--ease-out);
   }
-  to {
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%)
+      translateX(calc((var(--icon-w) + var(--text-w)) * 0.5 + var(--gap)))
+      scale(1);
+    animation-timing-function: var(--ease-out);
+  }
+  100% {
     opacity: 1;
     transform: translate(-50%, -50%)
       translateX(calc((var(--icon-w) + var(--gap)) * 0.5))
