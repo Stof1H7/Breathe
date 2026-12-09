@@ -594,7 +594,6 @@
     "Media/parts/leaves-left.png",
     "Media/parts/leaves-right.png",
     "Media/Main_logo_type.png",
-    "Media/forest-floor.svg"
   ];
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

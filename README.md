@@ -34,8 +34,7 @@ Breathe/
 ├── src/
 │   └── styles/
 │       └── theme.css   # Design tokeny (barvy, spacing, motion)
-└── Media/              # Loga, části ikony a lesní podlaha
-    ├── forest-floor.svg
+└── Media/              # Loga a části ikony
     ├── forest.svg
     ├── parts/
     │   ├── core.png
