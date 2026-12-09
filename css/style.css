@@ -219,6 +219,10 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  /* Bílý/mléčný pozadí scény — při natočení diorámy se v rozích objeví
+     „mlha“ místo tmavě zelených okrajů za bílou mlhou. */
+  background:
+    radial-gradient(120% 95% at 50% 18%, #ffffff 0%, #eef6f0 45%, #e3efe6 100%);
 }
 
 .scene.is-dragging { cursor: grabbing; }
