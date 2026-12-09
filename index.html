@@ -9,8 +9,8 @@
   <link rel="preload" as="image" href="Media/parts/leaves-left.png">
   <link rel="preload" as="image" href="Media/parts/leaves-right.png">
   <link rel="preload" as="image" href="Media/Main_logo_type.png">
-  <link rel="preload" as="image" href="Media/forest.svg" type="image/svg+xml">
-  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" as="image" href="Media/forest-floor.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#1a3a33">
   <link rel="icon" href="Media/Main_icon.png">
   <link rel="stylesheet" href="src/styles/theme.css">
   <link rel="stylesheet" href="css/style.css">
@@ -26,16 +26,12 @@
   <!-- Loading screen — animace ze skutečných částí loga -->
   <div id="loading-screen" class="loading-screen">
     <div class="logo-stage" aria-hidden="true">
-      <!-- Ikona a nápis tvoří jeden celek; nápis přijede k ikoně a pak ji odtlačí -->
       <div class="logo-pair">
-        <!-- Ikona: kmen s horními kruhy + reálné postranní listy -->
         <div class="icon-wrap">
           <img src="Media/parts/leaves-left.png" alt="" class="leaf-layer leaves-left">
           <img src="Media/parts/leaves-right.png" alt="" class="leaf-layer leaves-right">
           <img src="Media/parts/core.png" alt="Breathe icon" class="core-layer">
         </div>
-
-        <!-- Nápis, který přijede z prava a odtlačí ikonu doleva -->
         <div class="wordmark">
           <img src="Media/Main_logo_type.png" alt="Breathe" class="wordmark-img">
         </div>
@@ -44,121 +40,140 @@
   </div>
 
   <!-- Hlavní stránka (skrytá dokud běží loading) -->
-  <main id="app" class="app hidden" data-biome="focus">
-    <!-- Celou stránku vyplňuje les -->
-    <div class="scene" aria-hidden="true">
-      <img src="Media/forest.svg" alt="" class="scene-forest">
-      <div class="scene-wash"></div>
+  <main id="app" class="app hidden" data-biome="focus" data-stage="0">
+    <!-- Celoobrazovková top-down scéna -->
+    <div class="scene" id="scene">
+      <div class="world" id="world">
+        <img src="Media/forest-floor.svg" alt="" class="scene-floor">
+
+        <!-- Šachovnice polí pro sázení -->
+        <div class="board-wrap" id="board-wrap">
+          <div class="board" id="board" role="group" aria-label="Šachovnice pro sázení stromů"></div>
+        </div>
+
+        <!-- Smooth mlha, která se postupně odkrývá -->
+        <div class="fog" id="fog" aria-hidden="true">
+          <svg class="fog-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="fogBase" x1="0" y1="0" x2="0.35" y2="1">
+                <stop offset="0" stop-color="#eef6f0" stop-opacity="0.95"/>
+                <stop offset="0.5" stop-color="#e3efe7" stop-opacity="0.82"/>
+                <stop offset="1" stop-color="#d8e8dc" stop-opacity="0.92"/>
+              </linearGradient>
+              <radialGradient id="fogPuff" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+                <stop offset="0.55" stop-color="#f2f8f3" stop-opacity="0.55"/>
+                <stop offset="1" stop-color="#eaf3ed" stop-opacity="0"/>
+              </radialGradient>
+              <filter id="fogBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="18"/>
+              </filter>
+              <filter id="holeBlur" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="22"/>
+              </filter>
+              <mask id="fogMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+                <rect width="1000" height="1000" fill="#ffffff"/>
+                <g id="fog-holes" filter="url(#holeBlur)"></g>
+              </mask>
+            </defs>
+            <g mask="url(#fogMask)">
+              <rect width="1000" height="1000" fill="url(#fogBase)"/>
+              <g filter="url(#fogBlur)" opacity="0.92">
+                <ellipse class="fog-puff p1" cx="240" cy="300" rx="360" ry="230" fill="url(#fogPuff)"/>
+                <ellipse class="fog-puff p2" cx="720" cy="260" rx="330" ry="210" fill="url(#fogPuff)"/>
+                <ellipse class="fog-puff p3" cx="500" cy="760" rx="420" ry="240" fill="url(#fogPuff)"/>
+                <ellipse class="fog-puff p4" cx="120" cy="700" rx="300" ry="220" fill="url(#fogPuff)"/>
+                <ellipse class="fog-puff p5" cx="880" cy="720" rx="300" ry="200" fill="url(#fogPuff)"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
     </div>
 
     <!-- Overlay časovače nad lesem -->
     <section class="timer-card" aria-label="Časovač">
-      <p class="timer-eyebrow" id="timer-biome">Focus Woods</p>
-      <div class="timer-display" id="timer-time" role="timer" aria-live="off">25:00</div>
-      <p class="timer-note" id="timer-note">Soustředění</p>
-      <p class="sr-only" id="timer-status" role="status" aria-live="polite"></p>
+      <div class="timer-top">
+        <div class="timer-main">
+          <p class="timer-eyebrow" id="timer-biome">Focus Woods</p>
+          <div class="timer-display" id="timer-time" role="timer" aria-live="off">25:00</div>
+        </div>
+
+        <div class="timer-controls">
+          <button id="timer-toggle" class="timer-btn timer-btn-primary" type="button" aria-label="Spustit časovač">
+            <svg class="icon icon-play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor"/>
+            </svg>
+            <svg class="icon icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="7" y="5" width="3.4" height="14" rx="1.7" fill="currentColor"/>
+              <rect x="13.6" y="5" width="3.4" height="14" rx="1.7" fill="currentColor"/>
+            </svg>
+          </button>
+
+          <button id="timer-reset" class="timer-btn timer-btn-ghost" type="button" aria-label="Restartovat časovač">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4.8v4.4h4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
 
       <div class="timer-progress" aria-hidden="true">
         <span id="timer-progress"></span>
       </div>
 
-      <div class="timer-controls">
-        <button
-          id="timer-toggle"
-          class="timer-btn timer-btn-primary"
-          type="button"
-          aria-label="Spustit časovač"
-        >
-          <svg class="icon icon-play" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5.2v13.6L19 12 8 5.2Z" fill="currentColor"/>
-          </svg>
-          <svg class="icon icon-pause" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="7" y="5" width="3.4" height="14" rx="1.7" fill="currentColor"/>
-            <rect x="13.6" y="5" width="3.4" height="14" rx="1.7" fill="currentColor"/>
-          </svg>
-        </button>
-
-        <button
-          id="timer-reset"
-          class="timer-btn timer-btn-ghost"
-          type="button"
-          aria-label="Restartovat časovač"
-        >
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4.8v4.4h4.4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-      </div>
+      <p class="timer-note" id="timer-note">Pevný a soustředěný · mlha mezi kopci</p>
+      <p class="sr-only" id="timer-status" role="status" aria-live="polite"></p>
     </section>
+
+    <!-- Stav pole / nápověda -->
+    <p class="field-hint" id="field-hint">
+      <svg class="hint-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 21v-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M12 14c0-4 3-7 7-7 0 4-3 7-7 7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M12 16c-3 0-6-2-6-6 4 0 6 2 6 6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+      <span id="field-hint-text">Klikni na prázdná pole</span>
+    </p>
 
     <!-- Menu biomů v dolní části uprostřed -->
     <nav class="biome-dock" aria-label="Přepínání biomů">
-      <button
-        class="biome-tab is-active"
-        type="button"
-        data-biome="focus"
-        aria-pressed="true"
-      >
+      <button class="biome-tab is-active" type="button" data-biome="focus" aria-pressed="true">
         <svg class="biome-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M19.5 4.5c0 7.2-4.2 11.3-9.6 11.3-1.5 0-2.8-.4-3.8-1.1C7 8.9 12.2 4.5 19.5 4.5Z"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linejoin="round"
-          />
+          <path d="M19.5 4.5c0 7.2-4.2 11.3-9.6 11.3-1.5 0-2.8-.4-3.8-1.1C7 8.9 12.2 4.5 19.5 4.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M6 18c1.7-3.4 4.4-5.8 8.4-7.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
         <span class="biome-name">Focus</span>
       </button>
 
-      <button
-        class="biome-tab"
-        type="button"
-        data-biome="study"
-        aria-pressed="false"
-      >
+      <button class="biome-tab" type="button" data-biome="study" aria-pressed="false" disabled title="Study Grove — připravujeme">
         <svg class="biome-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linejoin="round"
-          />
+          <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           <path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
         <span class="biome-name">Study</span>
       </button>
 
-      <button
-        class="biome-tab"
-        type="button"
-        data-biome="chill"
-        aria-pressed="false"
-      >
+      <button class="biome-tab" type="button" data-biome="chill" aria-pressed="false" disabled title="Chill Glade — připravujeme">
         <svg class="biome-icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-          <path
-            d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-          />
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
         <span class="biome-name">Chill</span>
       </button>
     </nav>
+
+    <!-- Dokončení celého lesa -->
+    <div class="field-complete" id="field-complete" aria-hidden="true">
+      <div class="complete-card">
+        <h2>Les je hotový</h2>
+        <p>Celá šachovnice je zalesněná. Můžeš začít znovu a projít cestu od semínka.</p>
+        <button type="button" id="complete-reset">Zasadit znovu</button>
+      </div>
+    </div>
   </main>
 
+  <script src="js/trees.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

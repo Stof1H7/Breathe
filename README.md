@@ -4,25 +4,34 @@ Klidná, atmosférická webová aplikace s relaxačními, pracovními a studijn�
 
 ## O projektu
 
-Uživatel spustí timer ("pauzu") a během ní mu v lese roste strom. Každý biome (práce, studium, relax) je samostatný svět s vlastní paletou, stromy, zvířaty a zvuky. Les bude časem vykreslen v šikmém shora (2.5D) pohledu s generativními stromy, den/noc cyklem a rozšiřující se mapou.
+Uživatel spustí timer („pauzu“) a během ní mu v lese roste strom. Každý biome (práce, studium, relax) je samostatný svět s vlastní paletou, stromy, zvířaty a zvuky. Les je vykreslen v pohledu zezhora (bird's-eye) jako jemná malba lesní podlahy, do které se sází stromy na šachovnici polí.
 
 ## Stav
 
-🚧 **První verze (základ)** — celoobrazovkový les, světlý glass overlay časovače a menu biomů. Minihra o budování a pečování o les zatím není implementovaná.
+🚧 **Prototyp Focus lesa** — celoobrazovková scéna zezhora, světlý glass overlay časovače a menu biomů. Funguje časovač, loading animace, sázení stromů na šachovnici, postupná mlha a rozšiřování lesa:
+
+- šachovnice 4 × 4 → 6 × 6 → 8 × 8 (jeden strom na políčko),
+- plynulá mlha, která se sázením odkrývá a mezi fázemi na chvíli zavře,
+- jemné oddálení kamery a rozšíření pole, když je deska plná,
+- 7 druhů flóry (smrk, jedle, borovice, modřín, borůvčí, kapradí, mech).
+
+Biomy Study a Chill jsou zatím připravené, ale zakázané. Fauna (jelen, veverka, datel, vzácně rys) přijde v další fázi.
 
 ## Struktura
 
 ```
 Breathe/
-├── index.html          # Hlavní stránka (les + časovač + menu biomů)
+├── index.html          # Hlavní stránka (scéna, šachovnice, časovač, menu biomů)
 ├── css/
-│   └── style.css       # Komponentové styly
+│   └── style.css       # Komponentové styly scény, mlhy, desky a UI
 ├── js/
-│   └── app.js          # Loading screen, časovač, přepínání biomů
+│   ├── app.js          # Loading, časovač, sázení, mlha, fáze a kamera
+│   └── trees.js        # Top-down SVG modely flóry (window.BreatheFlora)
 ├── src/
 │   └── styles/
 │       └── theme.css   # Design tokeny (barvy, spacing, motion)
-└── Media/              # Loga, části ikony, les a palety
+└── Media/              # Loga, části ikony a lesní podlaha
+    ├── forest-floor.svg
     ├── forest.svg
     ├── parts/
     │   ├── core.png
@@ -48,13 +57,21 @@ npx serve .
 
 Pak otevřít `http://localhost:8000`.
 
+## Ovládání
+
+- **Kliknutí na prázdné políčko** zasadí strom.
+- **Mezerník** spustí nebo pozastaví časovač.
+- Po zaplnění celé desky se les rozšíří a mlha odhalí nová pole.
+
+Pro rychlé testování je v konzoli dostupné `window.Breathe` (`fillField()`, `plant(r, c)`, `resetField()`, `stage()`, `planted()`, `capacity()`).
+
 ## Budoucnost
 
-- Timery (práce / studie / relax)
-- Generativní stromy v SVG/Canvas
-- 2.5D pohled na les
+- Fauna v lese (jelen, veverka, datel, vzácně rys)
+- Další biomy s vlastními paletami a zvuky
 - Den/noc cyklus
-- Biomy s vlastními zvuky
+- Zvuková kulisa a haptická odezva
+- Trvalé uložení lesa mezi návštěvami
 
 ---
 
