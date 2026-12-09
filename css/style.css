@@ -80,7 +80,7 @@ body {
   aspect-ratio: 314 / 432;
   z-index: 2;
   /* přesun z prostředka doleva */
-  animation: iconToLeft var(--duration-slower) var(--ease-out) 1500ms both;
+  animation: iconToLeft var(--duration-slower) var(--ease-out) 1400ms both;
 }
 
 .icon-wrap img {
@@ -115,11 +115,15 @@ body {
   animation-delay: 600ms;
 }
 
-/* Nápis — vyjede zpoza ikony doprava, jak se ikona posouvá vlevo */
+/* Nápis sedí na finální pozici vpravo a odhaluje se postupně zleva doprava
+   až po usazení ikony — nikdy se s ikonou nepřekrývá */
 .wordmark {
   width: var(--text-w);
   z-index: 1;
-  animation: wordmarkReveal var(--duration-slower) var(--ease-out) 1500ms both;
+  transform: translate(-50%, -50%)
+    translateX(calc((var(--icon-w) + var(--gap)) * 0.5));
+  clip-path: inset(0 100% 0 0);
+  animation: wordmarkWipe var(--duration-slower) var(--ease-out) 2100ms both;
 }
 
 .wordmark-img {
@@ -161,15 +165,12 @@ body {
   }
 }
 
-@keyframes wordmarkReveal {
+@keyframes wordmarkWipe {
   from {
-    opacity: 0;
-    transform: translate(-50%, -50%) translateX(-6%);
+    clip-path: inset(0 100% 0 0);
   }
   to {
-    opacity: 1;
-    transform: translate(-50%, -50%)
-      translateX(calc((var(--icon-w) + var(--gap)) * 0.5));
+    clip-path: inset(0 0 0 0);
   }
 }
 
