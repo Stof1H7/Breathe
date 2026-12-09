@@ -28,7 +28,6 @@
   /* ---------- DOM ---------- */
 
   const app = document.getElementById("app");
-  const scene = document.getElementById("scene");
   const world = document.getElementById("world");
   const board = document.getElementById("board");
   const boardWrap = document.getElementById("board-wrap");
@@ -802,169 +801,51 @@
 
   renderTimer();
 
-  /* ---------- Otáčení diorámy kurzorem ---------- */
+  /* ---------- Jemné natočení šachovnice podle kurzoru ---------- */
 
-  // Celý les je jedna 3D scéna. Tažením se nakloní a po puštění
-  // se plynule vrátí do výchozího pohledu.
+  // Šachovnice se lehce natočí směrem k pozici kurzoru (malý vizuální efekt),
+  // sama od sebe, bez tažení. Kurzorem se šachovnice nehýbe, jen mírně reaguje.
+
   const BASE_TILT = 56;
-  const TILT_MIN = 48;
-  const TILT_MAX = 64;
-  const YAW_MAX = 3;
-  const DRAG_THRESHOLD = 6;
-  const SETTLE_MS = 900;
+  const MAX_YAW = 3;          // maximální natočení do stran (stupně)
+  const MAX_TILT_OFFSET = 4;  // maximální odchylka náklonu od výchozí (stupně)
 
-  function clampValue(value, min, max) {
-    return Math.min(max, Math.max(min, value));
+  let cursorX = 0;   // -1 .. 1 (vlevo .. vpravo)
+  let cursorY = 0;   // -1 .. 1 (nahoru .. dolů)
+  let currentYaw = 0;
+  let currentTiltOffset = 0;
+  let tiltFrame = 0;
+
+  function setCursorPosition(clientX, clientY) {
+    const cx = clientX / innerWidth - 0.5;
+    const cy = clientY / innerHeight - 0.5;
+    cursorX = Math.max(-1, Math.min(1, cx * 2));
+    cursorY = Math.max(-1, Math.min(1, cy * 2));
   }
 
-  function initOrbit() {
-    if (!scene) return;
+  function animateCursorTilt() {
+    const targetYaw = prefersReducedMotion ? 0 : cursorX * MAX_YAW;
+    const targetTiltOffset = prefersReducedMotion ? 0 : cursorY * MAX_TILT_OFFSET;
 
-    let pointerId = null;
-    let startX = 0;
-    let startY = 0;
-    let startTilt = BASE_TILT;
-    let startYaw = 0;
-    let moved = false;
-    let lastDragEnd = 0;
-    let settleFrame = 0;
+    currentYaw += (targetYaw - currentYaw) * 0.08;
+    currentTiltOffset += (targetTiltOffset - currentTiltOffset) * 0.08;
 
-    function currentTilt() {
-      return parseFloat(app.style.getPropertyValue("--tilt")) || BASE_TILT;
-    }
+    app.style.setProperty("--tilt", (BASE_TILT + currentTiltOffset).toFixed(2) + "deg");
+    world.style.setProperty("--orbit-y", currentYaw.toFixed(2) + "deg");
 
-    function currentYaw() {
-      return parseFloat(world.style.getPropertyValue("--orbit-y")) || 0;
-    }
-
-    function applyOrbit(tilt, yaw) {
-      app.style.setProperty("--tilt", tilt.toFixed(2) + "deg");
-      world.style.setProperty("--orbit-y", yaw.toFixed(2) + "deg");
-    }
-
-    function clearOrbit() {
-      app.style.removeProperty("--tilt");
-      world.style.removeProperty("--orbit-y");
-    }
-
-    function cancelSettle() {
-      if (settleFrame) {
-        cancelAnimationFrame(settleFrame);
-        settleFrame = 0;
-      }
-    }
-
-    // Plynulý návrat do výchozího pohledu.
-    function settle() {
-      cancelSettle();
-      scene.classList.add("is-orbiting");
-
-      if (prefersReducedMotion) {
-        clearOrbit();
-        scene.classList.remove("is-orbiting");
-        return;
-      }
-
-      const fromTilt = currentTilt();
-      const fromYaw = currentYaw();
-      const startedAt = performance.now();
-
-      function step(now) {
-        const progress = Math.min(1, (now - startedAt) / SETTLE_MS);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        applyOrbit(
-          fromTilt + (BASE_TILT - fromTilt) * eased,
-          fromYaw * (1 - eased)
-        );
-        if (progress < 1) {
-          settleFrame = requestAnimationFrame(step);
-          return;
-        }
-        settleFrame = 0;
-        clearOrbit();
-        scene.classList.remove("is-orbiting");
-        // Deska je zpět ve výchozí pozici – osvěžit díru v mlze.
-        updateFogHole(false);
-      }
-
-      settleFrame = requestAnimationFrame(step);
-    }
-
-    function endDrag(event) {
-      if (event.pointerId !== pointerId) return;
-      pointerId = null;
-      scene.classList.remove("is-dragging");
-      if (moved) {
-        lastDragEnd = performance.now();
-        // Aktualizovat díru v mlze pro aktuální natočenou polohu desky,
-        // aby mlha desku při natočení kompletně překrývala.
-        updateFogHole(false);
-        settle();
-      } else if (scene.classList.contains("is-orbiting")) {
-        // Krátké klepnutí během návratu: návrat plynule pokračuje.
-        settle();
-      }
-    }
-
-    scene.addEventListener("pointerdown", (event) => {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      if (pointerId !== null) return;
-
-      pointerId = event.pointerId;
-      startX = event.clientX;
-      startY = event.clientY;
-      startTilt = currentTilt();
-      startYaw = currentYaw();
-      moved = false;
-      cancelSettle();
-    });
-
-    scene.addEventListener("pointermove", (event) => {
-      if (event.pointerId !== pointerId) return;
-
-      const dx = event.clientX - startX;
-      const dy = event.clientY - startY;
-
-      if (!moved) {
-        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-        moved = true;
-        scene.classList.add("is-dragging", "is-orbiting");
-        if (scene.setPointerCapture) {
-          try { scene.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
-        }
-      }
-
-      applyOrbit(
-        clampValue(startTilt - dy * 0.11, TILT_MIN, TILT_MAX),
-        clampValue(startYaw + dx * 0.06, -YAW_MAX, YAW_MAX)
-      );
-    });
-
-    scene.addEventListener("pointerup", endDrag);
-    scene.addEventListener("pointercancel", endDrag);
-    scene.addEventListener("lostpointercapture", endDrag);
-
-    // Po tažení nesmí omylem otevřít košík políčko pod kurzorem.
-    scene.addEventListener(
-      "click",
-      (event) => {
-        if (performance.now() - lastDragEnd < 320) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      },
-      true
-    );
-
-    window.addEventListener("blur", () => {
-      if (pointerId === null) return;
-      pointerId = null;
-      scene.classList.remove("is-dragging");
-      if (moved) settle();
-    });
+    tiltFrame = requestAnimationFrame(animateCursorTilt);
   }
 
-  initOrbit();
+  window.addEventListener("pointermove", (event) => {
+    setCursorPosition(event.clientX, event.clientY);
+  });
+
+  window.addEventListener("pointerleave", () => {
+    cursorX = 0;
+    cursorY = 0;
+  });
+
+  tiltFrame = requestAnimationFrame(animateCursorTilt);
 
   /* ---------- Reagovat na změnu velikosti ---------- */
 
@@ -1014,11 +895,6 @@
     hasSeed: (speciesId) => basket.has(speciesId),
     open: () => seedOverlay.classList.contains("is-open"),
     planOpen: () => seedView === "plan",
-    complete: () => stageComplete,
-    orbit: () => ({
-      tilt: parseFloat(app.style.getPropertyValue("--tilt")) || BASE_TILT,
-      yaw: parseFloat(world.style.getPropertyValue("--orbit-y")) || 0,
-      orbiting: scene.classList.contains("is-orbiting")
-    })
+    complete: () => stageComplete
   };
 })();
