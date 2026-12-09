@@ -211,8 +211,10 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Bílé/mléčné pozadí scény — když se šachovnice natočí podle kurzoru,
+     v rozích obrazovky se objeví „mlha“ místo tmavě zelených okrajů. */
   background:
-    radial-gradient(120% 95% at 50% 18%, #265043 0%, #19382e 52%, #0f241c 100%);
+    radial-gradient(120% 95% at 50% 18%, #ffffff 0%, #eef6f0 45%, #e3efe6 100%);
   perspective: 1500px;
   perspective-origin: 50% 48%;
 }
