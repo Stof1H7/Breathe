@@ -16,8 +16,8 @@
   ];
 
   // Minimální doba, aby stihly všechny části animace doběhnout
-  // (kmen 0.5s → listy do ~1.3s → přesun ikony do ~2.1s → nápis do ~2.8s)
-  const MIN_LOAD_TIME = 2900; // ms
+  // (kmen 0.5s → listy do ~1.3s → ikona i nápis se usadí ~2.1s)
+  const MIN_LOAD_TIME = 2600; // ms
 
   function preload() {
     return Promise.all(
