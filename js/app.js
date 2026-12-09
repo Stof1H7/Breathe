@@ -765,6 +765,19 @@
   completeReset.addEventListener("click", resetField);
 
   seedBasket.addEventListener("click", openBasket);
+
+  /* ---------- Testovací rozhraní: přidat sazenici ---------- */
+
+  const testSeedBtn = document.getElementById("test-seed-btn");
+  if (testSeedBtn) {
+    let testSpeciesIndex = 0;
+    testSeedBtn.addEventListener("click", () => {
+      const speciesId = SPECIES[testSpeciesIndex % SPECIES.length];
+      testSpeciesIndex++;
+      addSeedling(speciesId);
+      announce(`Přidána sazenice: ${SPECIES_NAME[speciesId]}`);
+    });
+  }
   seedClose.addEventListener("click", closeBasket);
   seedBack.addEventListener("click", () => showListView(true));
   seedOverlay.addEventListener("click", (event) => {

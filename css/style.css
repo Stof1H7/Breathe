@@ -211,10 +211,10 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  /* Stejné bílé/mléčné pozadí jako mlha kolem šachovnice — když se šachovnice
-     natočí podle kurzoru, v rozích obrazovky plynule navazuje na mlhu. */
+  /* Stejné bílé/mléčné pozadí jako mlha kolem šachovnice — stejné barvy jako fogBase gradient,
+     aby v rozících při natočení šachovnice plynule navazovalo na mlhu. */
   background:
-    radial-gradient(120% 95% at 50% 18%, #f2f9f4 0%, #e6f1e9 45%, #dcebe1 100%);
+    linear-gradient(180deg, #f2f9f4 0%, #e6f1e9 42%, #dcebe1 72%, #e9f4ec 100%);
   perspective: 1500px;
   perspective-origin: 50% 48%;
 }
@@ -836,6 +836,43 @@ body {
 }
 
 .seed-basket.is-pulsing { animation: basketPulse 720ms var(--ease-out); }
+
+/* ---------- Testovací rozhraní pro sazenice ---------- */
+.test-seed-btn {
+  position: absolute;
+  left: clamp(10px, 2vw, 22px);
+  top: calc(var(--space-5) + env(safe-area-inset-top, 0px));
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--text-secondary);
+  box-shadow: 0 24px 60px -34px rgba(31, 54, 44, 0.55);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: transform var(--transition-base), background var(--transition-base);
+}
+
+.test-seed-btn:hover {
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--text-primary);
+  transform: translateY(-2px);
+}
+
+.test-seed-btn:active { transform: translateY(0) scale(0.98); }
+
+.test-seed-icon { font-size: 20px; }
+
+.test-seed-label { white-space: nowrap; }
 
 @keyframes basketIn {
   from { opacity: 0; transform: translateY(18px); }
