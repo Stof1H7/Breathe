@@ -61,7 +61,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-6);
+  gap: clamp(var(--space-3), 4vw, var(--space-6));
   position: relative;
   width: 100%;
   max-width: 1000px;
@@ -71,55 +71,57 @@ body {
 /* Ikona — první prvek, který se objeví */
 .icon-wrap {
   position: relative;
-  width: 260px;
-  height: auto;
-  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.5));
+  flex: 0 0 auto;
+  width: clamp(150px, 20vw, 260px);
+  aspect-ratio: 314 / 432;
 }
 
 .logo-icon {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: auto;
   display: block;
   opacity: 0;
-  transform: scale(0.85);
-  animation: iconAppear var(--transition-base) ease-out forwards;
+  transform: scale(0.86);
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.5));
+  /* Platná animace: jméno + délka + easing + forwards (easing jen jednou) */
+  animation: iconAppear var(--duration-base) var(--ease-out) forwards;
 }
 
-/* Listy — rostou po stranách ikony */
+/* Listy — rostou z postranních větví ikony */
 .leaves-wrap {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  z-index: 1;
   pointer-events: none;
 }
 
 .leaf {
   position: absolute;
-  top: 50%;
-  background: var(--accent);
+  background: linear-gradient(145deg, var(--accent) 0%, var(--accent-soft) 100%);
   border-radius: 60% 40% 70% 30% / 50% 60% 40% 50%;
   opacity: 0;
   transform: scale(0) rotate(0deg);
   filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.35));
-  animation: leafGrow var(--transition-slow) ease-out forwards;
+  animation: leafGrow var(--duration-slow) var(--ease-out) forwards;
 }
 
-/* Levé listy — vyrůstají zleva */
-.leaf-l1 { left: -70px;  width: 90px; height: 140px; animation-delay: 0ms;  transform-origin: 80% 50%; }
-.leaf-l2 { left: -40px;  width: 110px; height: 180px; animation-delay: 120ms; transform-origin: 75% 50%; }
-.leaf-l3 { left: -15px;  width: 70px;  height: 110px; animation-delay: 240ms; transform-origin: 85% 50%; }
+/* Levé listy — vyrůstají zleva, rotace ven */
+.leaf-l1 { top: 40%; left: -18%; width: 30%; height: 42%; --leaf-rot: -12deg; transform-origin: 90% 60%; animation-delay: 300ms; }
+.leaf-l2 { top: 52%; left: -26%; width: 26%; height: 36%; --leaf-rot: -18deg; transform-origin: 88% 55%; animation-delay: 390ms; }
+.leaf-l3 { top: 63%; left: -14%; width: 22%; height: 30%; --leaf-rot: -8deg;  transform-origin: 92% 60%; animation-delay: 480ms; }
 
-/* Pravé listy — vyrůstají zprava */
-.leaf-r1 { right: -70px;  width: 90px; height: 140px; animation-delay: 360ms; transform-origin: 20% 50%; }
-.leaf-r2 { right: -40px;  width: 110px; height: 180px; animation-delay: 480ms; transform-origin: 25% 50%; }
-.leaf-r3 { right: -15px;  width: 70px;  height: 110px; animation-delay: 600ms; transform-origin: 15% 50%; }
+/* Pravé listy — vyrůstají zprava, rotace ven */
+.leaf-r1 { top: 42%; right: -18%; width: 30%; height: 42%; --leaf-rot: 12deg;  transform-origin: 10% 60%; animation-delay: 570ms; }
+.leaf-r2 { top: 54%; right: -26%; width: 26%; height: 36%; --leaf-rot: 18deg;  transform-origin: 12% 55%; animation-delay: 660ms; }
+.leaf-r3 { top: 65%; right: -14%; width: 22%; height: 30%; --leaf-rot: 8deg;   transform-origin: 8% 60%;  animation-delay: 750ms; }
 
-/* Text Main loga — vyjíždí z prava */
+/* Text Main loga — vyjíždí z prava až po listech */
 .text-wrap {
   position: relative;
-  width: 520px;
-  height: auto;
+  flex: 0 1 auto;
+  width: clamp(220px, 46vw, 520px);
 }
 
 .logo-text {
@@ -127,8 +129,10 @@ body {
   height: auto;
   display: block;
   opacity: 0;
-  transform: translateX(120px);
-  animation: textSlide var(--transition-base) ease-out forwards;
+  transform: translateX(90px);
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.4));
+  animation: textSlide var(--duration-slow) var(--ease-out) forwards;
+  animation-delay: 1300ms;
 }
 
 @keyframes iconAppear {
@@ -140,8 +144,8 @@ body {
 
 @keyframes leafGrow {
   to {
-    opacity: 0.85;
-    transform: scale(1) rotate(8deg);
+    opacity: 0.9;
+    transform: scale(1) rotate(var(--leaf-rot, 8deg));
   }
 }
 
@@ -152,12 +156,7 @@ body {
   }
 }
 
-/* Přepnutí po doanimování */
-.loading-screen.fade-out .logo-stage {
-  visibility: hidden;
-}
-
-/* Respect prefers-reduced-motion */
+/* Respect prefers-reduced-motion — bez animace, rovnou finální stav */
 @media (prefers-reduced-motion: reduce) {
   .logo-icon,
   .leaf,
@@ -167,7 +166,7 @@ body {
     transform: none !important;
   }
   .leaf {
-    opacity: 0.85 !important;
+    opacity: 0.9 !important;
   }
 }
 

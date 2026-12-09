@@ -7,6 +7,7 @@
 :root {
   --accent: #5b91a3;
   --accent-hover: #4a7a8c;
+  --accent-soft: rgba(91, 145, 163, 0.65);
 
   --bg-body: #0b1118;
   --bg-surface: #131b2b;
@@ -97,17 +98,31 @@
   --fw-bold: 700;
 }
 
-/* ---------- Transitions (slow ease-out) ---------- */
+/* ---------- Motion tokens ---------- */
 :root {
-  --transition-fast: 200ms ease-out;
-  --transition-base: 300ms ease-out;
-  --transition-slow: 500ms ease-out;
-  --transition-slower: 700ms ease-out;
+  /* Easing — jemný Apple-like ease-out */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Délky — pro animation shorthand (bez easing) */
+  --duration-fast: 200ms;
+  --duration-base: 300ms;
+  --duration-slow: 500ms;
+  --duration-slower: 700ms;
+
+  /* Kompletní transition hodnoty (délka + easing) */
+  --transition-fast: var(--duration-fast) var(--ease-out);
+  --transition-base: var(--duration-base) var(--ease-out);
+  --transition-slow: var(--duration-slow) var(--ease-out);
+  --transition-slower: var(--duration-slower) var(--ease-out);
 }
 
 /* ---------- Motion reduction ---------- */
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-slower: 0ms;
     --transition-fast: 0ms;
     --transition-base: 0ms;
     --transition-slow: 0ms;

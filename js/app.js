@@ -11,7 +11,8 @@
   const images = ["Media/Main_icon.png", "Media/Main_logo_type.png"];
 
   // Minimální doba, aby stihly všechny části animace doběhnout
-  const MIN_LOAD_TIME = 2200; // ms
+  // (ikona 0.3s → listy do ~1.25s → text do ~1.8s + krátké podržení)
+  const MIN_LOAD_TIME = 2400; // ms
 
   function preload() {
     return Promise.all(
@@ -34,7 +35,7 @@
       loadingScreen.style.display = "none";
       app.classList.remove("hidden");
       app.style.display = "flex";
-    }, 500); // doba dofadení overlayu
+    }, 700); // doba dofadení overlayu (odpovídá --transition-slower)
   }
 
   function init() {
