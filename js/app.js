@@ -122,17 +122,26 @@
   function holeTarget() {
     const w = world.clientWidth || 1;
     const h = world.clientHeight || 1;
-    const bw = boardWrap.offsetWidth || 1;
-    const bh = boardWrap.offsetHeight || 1;
-    const padX = bw * 0.025;
-    const padY = bh * 0.035;
-    const left = boardWrap.offsetLeft - bw / 2 - padX;
-    const top = boardWrap.offsetTop - bh / 2 - padY;
+
+    // getBoundingClientRect vrací pozici už po 3D transformaci (rotateX/rotateY),
+    // takže díra v mlze kopíruje natočenou desku i při natočení scény.
+    const boardRect = boardWrap.getBoundingClientRect();
+    const worldRect = world.getBoundingClientRect();
+
+    // Dostatečně velké polstrování, aby díra v mlze vždy překrývala desku
+    // i při maximálním natočení (tilt 48–64°, yaw ±3°) a posunu způsobenému
+    // rozdílem hloubky mezi deskou (translateZ(8px)) a mlhou (translateZ(2px)).
+    const padX = boardRect.width * 0.10;
+    const padY = boardRect.height * 0.15;
+
+    const left = boardRect.left - worldRect.left - padX;
+    const top = boardRect.top - worldRect.top - padY;
+
     return {
       x: (left / w) * 1000,
       y: (top / h) * 1000,
-      width: ((bw + padX * 2) / w) * 1000,
-      height: ((bh + padY * 2) / h) * 1000
+      width: ((boardRect.width + padX * 2) / w) * 1000,
+      height: ((boardRect.height + padY * 2) / h) * 1000
     };
   }
 
@@ -874,6 +883,8 @@
         settleFrame = 0;
         clearOrbit();
         scene.classList.remove("is-orbiting");
+        // Deska je zpět ve výchozí pozici – osvěžit díru v mlze.
+        updateFogHole(false);
       }
 
       settleFrame = requestAnimationFrame(step);
@@ -885,6 +896,9 @@
       scene.classList.remove("is-dragging");
       if (moved) {
         lastDragEnd = performance.now();
+        // Aktualizovat díru v mlze pro aktuální natočenou polohu desky,
+        // aby mlha desku při natočení kompletně překrývala.
+        updateFogHole(false);
         settle();
       } else if (scene.classList.contains("is-orbiting")) {
         // Krátké klepnutí během návratu: návrat plynule pokračuje.
