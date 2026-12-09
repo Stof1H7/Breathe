@@ -148,7 +148,7 @@
       <span id="field-hint-text">Dokonči časovač a získej sazenici</span>
     </p>
 
-    <!-- Košík se sazenicemi -->
+    <!-- Košík se sazenicemi (rozbalitelné do menu, iOS styl) -->
     <button class="seed-basket" id="seed-basket" type="button" aria-label="Otevřít košík sazenic, prázdný" aria-haspopup="dialog" aria-expanded="false">
       <svg class="seed-basket-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 21v-7.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -157,12 +157,30 @@
       </svg>
       <span class="seed-basket-label">Sazenice</span>
       <span class="seed-basket-count" id="seed-basket-count">0</span>
-    </button>
 
-    <!-- Testovací rozhraní pro přidávání sazenic (pouze pro testování) -->
-    <button class="test-seed-btn" id="test-seed-btn" type="button" aria-label="Test: přidat sazenici do košíku">
-      <span class="test-seed-icon">🌱</span>
-      <span class="test-seed-label">Sazenice</span>
+      <!-- Rozbalené menu (iOS styl) -->
+      <div class="seed-menu" id="seed-menu">
+        <div class="seed-menu-header">
+          <button type="button" class="seed-menu-close" id="seed-menu-close" aria-label="Zavřít košík">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <h2 class="seed-menu-title" id="seed-menu-title">Košík</h2>
+        </div>
+
+        <div class="seed-menu-view seed-menu-view-list" id="seed-menu-view-list">
+          <p class="seed-lead">Dokonči celý časovač a získej sazenici. Vyber ji z košíku a zasaď do lesa.</p>
+          <div class="seed-list" id="seed-list"></div>
+          <p class="seed-empty" id="seed-empty" hidden>Košík je zatím prázdný. Dokonči časovač a získej první sazenici.</p>
+        </div>
+
+        <div class="seed-menu-view seed-menu-view-plan" id="seed-menu-view-plan" hidden>
+          <p class="seed-lead" id="seed-plan-lead">Vyber volné políčko.</p>
+          <div class="plan-grid" id="plan-grid" role="group" aria-label="2D plán šachovnice"></div>
+          <button type="button" class="seed-menu-back" id="seed-menu-back-to-list">Zpět do košíku</button>
+        </div>
+      </div>
     </button>
 
     <!-- Odměna za dokončený časovač -->

@@ -41,17 +41,17 @@
 
   const seedBasket = document.getElementById("seed-basket");
   const seedCount = document.getElementById("seed-basket-count");
-  const seedOverlay = document.getElementById("seed-overlay");
-  const seedClose = document.getElementById("seed-close");
+  const seedMenu = document.getElementById("seed-menu");
+  const seedMenuClose = document.getElementById("seed-menu-close");
+  const seedMenuBackToList = document.getElementById("seed-menu-back-to-list");
   const seedEyebrow = document.getElementById("seed-eyebrow");
   const seedTitle = document.getElementById("seed-title");
-  const seedViewList = document.getElementById("seed-view-list");
-  const seedViewPlan = document.getElementById("seed-view-plan");
+  const seedMenuViewList = document.getElementById("seed-menu-view-list");
+  const seedMenuViewPlan = document.getElementById("seed-menu-view-plan");
   const seedList = document.getElementById("seed-list");
   const seedEmpty = document.getElementById("seed-empty");
   const seedPlanLead = document.getElementById("seed-plan-lead");
   const planGrid = document.getElementById("plan-grid");
-  const seedBack = document.getElementById("seed-back");
   const rewardToast = document.getElementById("reward-toast");
   const rewardToastIcon = document.getElementById("reward-toast-icon");
   const rewardToastText = document.getElementById("reward-toast-text");
@@ -251,14 +251,14 @@
   function showListView(shouldFocus) {
     seedView = "list";
     selectedSpecies = null;
-    seedViewList.hidden = false;
-    seedViewPlan.hidden = true;
+    seedMenuViewList.hidden = false;
+    seedMenuViewPlan.hidden = true;
     seedEyebrow.textContent = "Košík";
     seedTitle.textContent = "Sazenice";
     renderSeedList();
     if (shouldFocus) {
       requestAnimationFrame(() => {
-        const target = seedList.querySelector(".seed-item") || seedClose;
+        const target = seedList.querySelector(".seed-item") || seedMenuClose;
         if (target) target.focus();
       });
     }
@@ -268,8 +268,8 @@
     if (!basket.has(speciesId)) return;
     seedView = "plan";
     selectedSpecies = speciesId;
-    seedViewList.hidden = true;
-    seedViewPlan.hidden = false;
+    seedMenuViewList.hidden = true;
+    seedMenuViewPlan.hidden = false;
     seedEyebrow.textContent = "2D plán šachovnice";
     seedTitle.textContent = `Zasadit: ${SPECIES_NAME[speciesId]}`;
     renderPlan();
@@ -328,18 +328,16 @@
   function openBasket() {
     lastFocus = document.activeElement;
     showListView();
-    seedOverlay.classList.add("is-open");
-    seedOverlay.setAttribute("aria-hidden", "false");
+    seedBasket.classList.add("is-expanded");
     seedBasket.setAttribute("aria-expanded", "true");
     requestAnimationFrame(() => {
-      const target = seedList.querySelector(".seed-item") || seedClose;
+      const target = seedList.querySelector(".seed-item") || seedMenuClose;
       if (target) target.focus();
     });
   }
 
   function closeBasket(opts) {
-    seedOverlay.classList.remove("is-open");
-    seedOverlay.setAttribute("aria-hidden", "true");
+    seedBasket.classList.remove("is-expanded");
     seedBasket.setAttribute("aria-expanded", "false");
     seedView = "list";
     selectedSpecies = null;
@@ -354,7 +352,7 @@
 
   function trapFocus(event) {
     const focusables = Array.from(
-      seedOverlay.querySelectorAll("button:not([disabled]), [href], input, [tabindex]:not([tabindex='-1'])")
+      seedMenu.querySelectorAll("button:not([disabled]), [href], input, [tabindex]:not([tabindex='-1'])")
     ).filter((el) => el.offsetParent !== null);
     if (!focusables.length) return;
     const first = focusables[0];
@@ -445,10 +443,7 @@
           mark.className = "cell-mark";
           mark.setAttribute("aria-hidden", "true");
           btn.appendChild(mark);
-          btn.addEventListener("click", () => {
-            if (busy || stageComplete) return;
-            openBasket();
-          });
+          // Prazdne bunky se neklikaji - sazenice jde pridat jen pres kosik
         }
         board.appendChild(btn);
       }
@@ -777,10 +772,12 @@
       announce(`Přidána sazenice: ${SPECIES_NAME[speciesId]}`);
     });
   }
-  seedClose.addEventListener("click", closeBasket);
-  seedBack.addEventListener("click", () => showListView(true));
-  seedOverlay.addEventListener("click", (event) => {
-    if (event.target === seedOverlay) closeBasket();
+  seedMenuClose.addEventListener("click", closeBasket);
+  seedMenuBackToList.addEventListener("click", () => showListView(true));
+  seedBasket.addEventListener("click", (event) => {
+    if (event.target === seedBasket && !seedBasket.classList.contains("is-expanded")) {
+      openBasket();
+    }
   });
 
   tabs.forEach((tab) => {
@@ -790,7 +787,7 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (seedOverlay.classList.contains("is-open")) {
+    if (seedBasket.classList.contains("is-expanded")) {
       if (event.key === "Escape") {
         event.preventDefault();
         if (seedView === "plan") showListView(true);
@@ -905,7 +902,7 @@
     seedlings: () => basketSize(),
     basketSpecies: () => Array.from(basket.keys()),
     hasSeed: (speciesId) => basket.has(speciesId),
-    open: () => seedOverlay.classList.contains("is-open"),
+    open: () => seedBasket.classList.contains("is-expanded"),
     planOpen: () => seedView === "plan",
     complete: () => stageComplete
   };
