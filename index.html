@@ -18,16 +18,19 @@
   <!-- Loading screen — animace ze skutečných částí loga -->
   <div id="loading-screen" class="loading-screen">
     <div class="logo-stage" aria-hidden="true">
-      <!-- Ikona: kmen s horními kruhy + reálné postranní listy -->
-      <div class="icon-wrap">
-        <img src="Media/parts/leaves-left.png" alt="" class="leaf-layer leaves-left">
-        <img src="Media/parts/leaves-right.png" alt="" class="leaf-layer leaves-right">
-        <img src="Media/parts/core.png" alt="Breathe icon" class="core-layer">
-      </div>
+      <!-- Ikona a nápis tvoří jeden celek; nápis přijede k ikoně a pak ji odtlačí -->
+      <div class="logo-pair">
+        <!-- Ikona: kmen s horními kruhy + reálné postranní listy -->
+        <div class="icon-wrap">
+          <img src="Media/parts/leaves-left.png" alt="" class="leaf-layer leaves-left">
+          <img src="Media/parts/leaves-right.png" alt="" class="leaf-layer leaves-right">
+          <img src="Media/parts/core.png" alt="Breathe icon" class="core-layer">
+        </div>
 
-      <!-- Nápis, který se odhalí při přesunu ikony doleva -->
-      <div class="wordmark">
-        <img src="Media/Main_logo_type.png" alt="Breathe" class="wordmark-img">
+        <!-- Nápis, který přijede z prava a odtlačí ikonu doleva -->
+        <div class="wordmark">
+          <img src="Media/Main_logo_type.png" alt="Breathe" class="wordmark-img">
+        </div>
       </div>
     </div>
   </div>

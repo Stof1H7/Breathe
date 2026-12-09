@@ -102,6 +102,10 @@
 :root {
   /* Easing — jemný Apple-like ease-out */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Ease-in pro nájezd nápisu — v okamžiku doteku je ještě v pohybu */
+  --ease-in: cubic-bezier(0.42, 0, 1, 1);
+  /* Ease-out, který navazuje na rychlost ease-in a plynule dojede do klidu */
+  --ease-push: cubic-bezier(0.35, 0.6, 0.2, 1);
 
   /* Délky — pro animation shorthand (bez easing) */
   --duration-fast: 200ms;

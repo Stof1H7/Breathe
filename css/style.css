@@ -65,14 +65,29 @@ body {
   --icon-w: clamp(110px, 16vw, 190px);
   --text-w: clamp(220px, 40vw, 430px);
   --gap: clamp(12px, 2.5vw, 28px);
+  /* Časování: nápis přiletí (approach), pak s ikonou společně odjedou (push) */
+  --approach-delay: 1400ms;
+  --approach-dur: var(--duration-base); /* 300 ms */
+  --push-delay: calc(var(--approach-delay) + var(--approach-dur));
+  --push-dur: calc(var(--duration-base) + 50ms); /* 350 ms */
 }
 
-/* Ikona i nápis startují oba ve středu (nápis schovaný za ikonou) */
-.icon-wrap,
-.wordmark {
+/* Společný celek ikony a nápisu — posouvá se jako jeden objekt */
+.logo-pair {
   position: absolute;
   top: 50%;
   left: 50%;
+  width: 0;
+  height: 0;
+  animation: pairPush var(--push-dur) var(--ease-push) var(--push-delay) both;
+}
+
+/* Ikona i nápis jsou vycentrované na bod uprostřed */
+.icon-wrap,
+.wordmark {
+  position: absolute;
+  top: 0;
+  left: 0;
   transform: translate(-50%, -50%);
 }
 
@@ -80,8 +95,6 @@ body {
   width: var(--icon-w);
   aspect-ratio: 314 / 432;
   z-index: 2;
-  /* Ikona nejdřív stojí celá ve středu; text do ní narazí a posune ji doleva */
-  animation: iconPushed calc(var(--duration-slow) * 2) var(--ease-out) 1400ms both;
 }
 
 .icon-wrap img {
@@ -116,15 +129,16 @@ body {
   animation-delay: 600ms;
 }
 
-/* Nápis najede z prava, dotkne se hotové ikony a pak ji společným pohybem
-   odtlačí doleva. Startuje až když jsou listy dorostlé, takže se s ikonou
-   nikdy nepřekryje a nejdřív je vidět celá ikona. */
+/* Nápis přilétá z prava (zrychlený nájezd) a zastaví přesně u ikony.
+   Jakmile do ní narazí, posouvá se celý pár ikona + nápis doleva. */
 .wordmark {
   width: var(--text-w);
   z-index: 1;
+  /* kontaktní pozice — přesně u pravé hrany ikony */
   transform: translate(-50%, -50%)
-    translateX(calc((var(--icon-w) + var(--gap)) * 0.5));
-  animation: wordmarkPush calc(var(--duration-slow) * 2) var(--ease-out) 1400ms both;
+    translateX(calc((var(--icon-w) + var(--text-w)) * 0.5 + var(--gap)));
+  animation: wordmarkApproach var(--approach-dur) var(--ease-in)
+    var(--approach-delay) both;
 }
 
 .wordmark-img {
@@ -132,6 +146,8 @@ body {
   height: auto;
   display: block;
   filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.4));
+  animation: wordmarkFade var(--approach-dur) var(--ease-out)
+    var(--approach-delay) both;
 }
 
 @keyframes coreAppear {
@@ -156,51 +172,49 @@ body {
   }
 }
 
-/* Ikona drží střed, dokud do ní nápis nenarazí (50 %), pak s ním odjede vlevo */
-@keyframes iconPushed {
-  0%,
-  50% {
-    transform: translate(-50%, -50%) translateX(0);
+/* Společný posun páru ikona + nápis doleva; navazuje na dojezd nápisu
+   (ease-in končí vysokou rychlostí, ease-push na ni plynule naváže). */
+@keyframes pairPush {
+  from {
+    transform: translateX(0);
   }
-  50% {
-    animation-timing-function: var(--ease-out);
-  }
-  100% {
-    transform: translate(-50%, -50%)
-      translateX(calc((var(--text-w) + var(--gap)) * -0.5));
+  to {
+    transform: translateX(calc((var(--text-w) + var(--gap)) * -0.5));
   }
 }
 
-/* Nájezd nápisu (0–50 %) + společné odtlačení ikony (50–100 %)
-   Kontaktní pozice: levá hrana nápisu se dotkne pravé hrany ikony. */
-@keyframes wordmarkPush {
-  0% {
-    opacity: 0;
+/* Nájezd nápisu z prava do kontaktní pozice u ikony.
+   Zrychluje, takže v okamžiku doteku je stále v pohybu a ikonu plynule odtlačí. */
+@keyframes wordmarkApproach {
+  from {
     transform: translate(-50%, -50%)
       translateX(calc((var(--icon-w) + var(--text-w)) * 0.5 + var(--gap) + 180px))
       scale(0.96);
-    animation-timing-function: var(--ease-out);
   }
-  50% {
-    opacity: 1;
+  to {
     transform: translate(-50%, -50%)
       translateX(calc((var(--icon-w) + var(--text-w)) * 0.5 + var(--gap)))
       scale(1);
-    animation-timing-function: var(--ease-out);
   }
-  100% {
+}
+
+@keyframes wordmarkFade {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
-    transform: translate(-50%, -50%)
-      translateX(calc((var(--icon-w) + var(--gap)) * 0.5))
-      scale(1);
   }
 }
 
 /* Reduced motion: bez čekání a bez pohybu, hned finální sestavené logo */
 @media (prefers-reduced-motion: reduce) {
+  .logo-stage {
+    --approach-delay: 0ms;
+  }
+
   .core-layer,
   .leaf-layer,
-  .icon-wrap,
   .wordmark,
   .wordmark-img {
     animation-delay: 0ms !important;
