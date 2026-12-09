@@ -1,53 +1,44 @@
 /* =========================================
-   Breathe — základní JavaScript (první verze)
-   Loading screen připraven pro animaci loga.
+   Breathe — loading screen animace loga
+   Sekvence: ikona → listy dorostou → text vyjede z prava
    ========================================= */
 
 (function () {
   const loadingScreen = document.getElementById("loading-screen");
   const app = document.getElementById("app");
-  const logoAnim = document.getElementById("logo-anim");
 
-  // Minimální doba zobrazení loadingu, aby stihla proběhnout animace loga
-  const MIN_LOAD_TIME = 1800; // ms
+  // Obrázky nutné pro loading animaci
+  const images = ["Media/Main_icon.png", "Media/Main_logo_type.png"];
+
+  // Minimální doba, aby stihly všechny části animace doběhnout
+  const MIN_LOAD_TIME = 2200; // ms
+
+  function preload() {
+    return Promise.all(
+      images.map(
+        (src) =>
+          new Promise((resolve) => {
+            const img = new Image();
+            img.onload = resolve;
+            img.onerror = resolve;
+            img.src = src;
+          })
+      )
+    );
+  }
 
   function hideLoading() {
     loadingScreen.classList.add("fade-out");
 
-    // Po dofadení overlayu odhalit hlavní stránku
     setTimeout(() => {
       loadingScreen.style.display = "none";
       app.classList.remove("hidden");
-      app.style.display = "flex"; // zajistí flex layout pro .app
-    }, 400);
+      app.style.display = "flex";
+    }, 500); // doba dofadení overlayu
   }
 
-  // Počkáme na načtení obrázků v loadingu a minimální čas
   function init() {
-    const images = [
-      "Media/Main_logo.png",
-      "Media/Main_logo_type.png",
-      "Media/Main_icon.png"
-    ];
-
-    let loaded = 0;
-    const total = images.length;
-
-    function checkReady() {
-      loaded++;
-      if (loaded >= total) {
-        startTimer();
-      }
-    }
-
-    images.forEach((src) => {
-      const img = new Image();
-      img.onload = checkReady;
-      img.onerror = checkReady; // i při chybě pokračujeme dál
-      img.src = src;
-    });
-
-    function startTimer() {
+    preload().then(() => {
       const start = Date.now();
       const wait = () => {
         const elapsed = Date.now() - start;
@@ -58,10 +49,9 @@
         }
       };
       wait();
-    }
+    });
   }
 
-  // Spustit po načtení DOM
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
   } else {
@@ -76,7 +66,6 @@
   if (startPauseBtn) {
     startPauseBtn.addEventListener("click", (e) => {
       e.preventDefault();
-      // Placeholder pro budoucí timer
       alert("Tady brzy spustíš svou první pauzu a vyroste ti první strom. 🌲");
     });
   }
@@ -88,7 +77,6 @@
     });
   }
 
-  // Exponovat pro budoucí moduly (timery, biome, atd.)
   window.Breathe = {
     version: "0.1.0",
     ready: true

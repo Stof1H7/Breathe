@@ -14,14 +14,28 @@
 </head>
 <body>
 
-  <!-- Loading screen — připraveno pro animaci loga -->
+  <!-- Loading screen — animace loga, bez textu okolo a bez kolečka -->
   <div id="loading-screen" class="loading-screen">
-    <div class="loading-content">
-      <div class="logo-wrap">
-        <img id="logo-anim" src="Media/Main_logo.png" alt="Breathe logo" class="logo-img">
+    <div class="logo-stage" aria-hidden="true">
+      <!-- Ikona (první, co se ukáže) -->
+      <div class="icon-wrap">
+        <img src="Media/Main_icon.png" alt="Breathe icon" class="logo-icon">
       </div>
-      <div class="loading-text">Načítáme les…</div>
-      <div class="spinner"></div>
+
+      <!-- Listy, které "dorostou" po stranách ikony -->
+      <div class="leaves-wrap">
+        <div class="leaf leaf-l1"></div>
+        <div class="leaf leaf-l2"></div>
+        <div class="leaf leaf-l3"></div>
+        <div class="leaf leaf-r1"></div>
+        <div class="leaf leaf-r2"></div>
+        <div class="leaf leaf-r3"></div>
+      </div>
+
+      <!-- Zbytek textu Main loga, který vyjede z prava -->
+      <div class="text-wrap">
+        <img src="Media/Main_logo_type.png" alt="Breathe" class="logo-text">
+      </div>
     </div>
   </div>
 
